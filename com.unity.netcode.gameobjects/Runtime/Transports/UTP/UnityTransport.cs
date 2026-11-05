@@ -1498,8 +1498,8 @@ namespace Unity.Netcode.Transports.UTP
         /// <param name="clientId">The client to disconnect</param>
         public override void DisconnectRemoteClient(ulong clientId)
         {
-#if DEBUG
-            if (!m_Driver.IsCreated)
+#if DEBUG || UNITY_7000_0_OR_NEWER
+            if (DebugBuild.IsEnabled && !m_Driver.IsCreated)
             {
                 Debug.LogWarning($"{nameof(DisconnectRemoteClient)} should only be called on a listening server!");
                 return;
@@ -1768,8 +1768,8 @@ namespace Unity.Netcode.Transports.UTP
         /// <param name="networkManager">The NetworkManager that initialized and owns the transport</param>
         public override void Initialize(NetworkManager networkManager = null)
         {
-#if DEBUG
-            if (sizeof(ulong) != UnsafeUtility.SizeOf<NetworkConnection>())
+#if DEBUG || UNITY_7000_0_OR_NEWER
+            if (DebugBuild.IsEnabled && sizeof(ulong) != UnsafeUtility.SizeOf<NetworkConnection>())
             {
                 Debug.LogWarning($"Netcode connection id size {sizeof(ulong)} does not match UTP connection id size {UnsafeUtility.SizeOf<NetworkConnection>()}!");
                 return;

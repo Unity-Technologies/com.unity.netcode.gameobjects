@@ -434,7 +434,12 @@ namespace Unity.Netcode
         /// <exception cref="OverflowException">Exception thrown in case validation fails</exception>
         private unsafe void ValidateMessageSize(FastBufferWriter messageStream, NetworkDelivery networkDelivery, bool isNamed)
         {
-#if DEBUG
+#if DEBUG || UNITY_7000_0_OR_NEWER
+            if (!DebugBuild.IsEnabled)
+            {
+                return;
+            }
+
             var maxNonFragmentedSize = m_NetworkManager.MessageManager.NonFragmentedMessageMaxSize - FastBufferWriter.GetWriteSize<NetworkMessageHeader>() - sizeof(NetworkBatchHeader);
             if (isNamed)
             {
