@@ -83,25 +83,58 @@ namespace Unity.Netcode.GameObjects.Editor
     }
 
     /// <summary>
-    /// Gives in-scene placed <see cref="NetworkObject"/>s the GlobalObjectIdHash they missed, when their scene is saved.
+    /// Gives in-scene placed <see cref="NetworkObject"/>s the scene id they missed, when their scene is saved.
     /// </summary>
     /// <remarks>
-    /// NetworkObject.OnValidate can only generate the hash once the scene has an asset path, and a later
-    /// revalidation of a plain scene object doesn't mark the scene dirty. So a NetworkObject added to a new scene
-    /// (by an editor script, for instance) and saved with it keeps a hash of 0, and never spawns. After each save,
-    /// this regenerates any hash that is still 0 and saves the scene again.
+    /// NetworkObject.OnValidate can only generate the GlobalObjectIdHash once the scene has an asset path, and a
+    /// later revalidation of a scene object doesn't mark the scene dirty. So a NetworkObject added to a new scene (by
+    /// an editor script, for instance) and saved with it keeps the id it had before: 0 for a plain NetworkObject,
+    /// the prefab asset's id for a prefab instance. The saved file then holds an object that never spawns, or
+    /// several instances that share one id. After each save, this regenerates those ids and saves the scene again;
+    /// for a save as copy, it repairs the copy, since the scene in memory isn't the one that was written.
     /// </remarks>
     [InitializeOnLoad]
     internal static class InSceneNetworkObjectIdRepair
     {
         private static bool s_Saving;
 
+        /// <summary>The path each scene is being saved to, when it has objects that need an id.</summary>
+        private static readonly System.Collections.Generic.Dictionary<Scene, string> s_PendingSaves = new System.Collections.Generic.Dictionary<Scene, string>();
+
         static InSceneNetworkObjectIdRepair()
         {
+            UnityEditor.SceneManagement.EditorSceneManager.sceneSaving += OnSceneSaving;
             UnityEditor.SceneManagement.EditorSceneManager.sceneSaved += OnSceneSaved;
         }
 
-        /// <summary>Regenerates the hash of each NetworkObject in the scene that has none; returns how many now have one.</summary>
+        /// <summary>
+        /// True when an in-scene NetworkObject has no scene id of its own: 0, or for a prefab instance the id of the
+        /// prefab asset it was instantiated from.
+        /// </summary>
+        internal static bool NeedsSceneId(NetworkObject networkObject)
+        {
+            return networkObject.GlobalObjectIdHash == 0
+                || (networkObject.GlobalObjectIdHash == SourcePrefabId(networkObject) && !IsEditedPrefab(networkObject));
+        }
+
+        /// <summary>The GlobalObjectIdHash of the prefab asset a prefab instance comes from; 0 for other objects.</summary>
+        internal static uint SourcePrefabId(NetworkObject networkObject)
+        {
+            if (!PrefabUtility.IsPartOfPrefabInstance(networkObject))
+            {
+                return 0;
+            }
+            var source = PrefabUtility.GetCorrespondingObjectFromSource(networkObject);
+            return source != null ? source.GlobalObjectIdHash : 0;
+        }
+
+        /// <summary>A prefab open in prefab mode deliberately carries its asset's id.</summary>
+        private static bool IsEditedPrefab(NetworkObject networkObject)
+        {
+            return UnityEditor.SceneManagement.PrefabStageUtility.GetPrefabStage(networkObject.gameObject) != null;
+        }
+
+        /// <summary>Regenerates the id of each NetworkObject in the scene that has none of its own; returns how many now have one.</summary>
         internal static int Repair(Scene scene)
         {
             var repaired = 0;
@@ -111,17 +144,58 @@ namespace Unity.Netcode.GameObjects.Editor
             }
             foreach (var networkObject in FindObjects.FromSceneByType<NetworkObject>(scene, true))
             {
-                if (networkObject.GlobalObjectIdHash != 0)
+                if (!NeedsSceneId(networkObject))
                 {
                     continue;
                 }
                 networkObject.OnValidate();
-                if (networkObject.GlobalObjectIdHash != 0)
+                RecordInstanceId(networkObject);
+                if (!NeedsSceneId(networkObject))
                 {
                     repaired++;
                 }
             }
             return repaired;
+        }
+
+        /// <summary>
+        /// OnValidate records the id as a prefab override only for objects it marks in-scene placed, which needs the
+        /// scene in the build list; without the override, the saved instance would still read the prefab's id.
+        /// </summary>
+        private static void RecordInstanceId(NetworkObject networkObject)
+        {
+            if (PrefabUtility.IsPartOfPrefabInstance(networkObject))
+            {
+                PrefabUtility.RecordPrefabInstancePropertyModifications(networkObject);
+            }
+        }
+
+        private static bool HasObjectsNeedingIds(Scene scene)
+        {
+            foreach (var networkObject in FindObjects.FromSceneByType<NetworkObject>(scene, true))
+            {
+                if (NeedsSceneId(networkObject))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static void OnSceneSaving(Scene scene, string path)
+        {
+            if (s_Saving || EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                return;
+            }
+            if (HasObjectsNeedingIds(scene))
+            {
+                s_PendingSaves[scene] = path;
+            }
+            else
+            {
+                s_PendingSaves.Remove(scene);
+            }
         }
 
         private static void OnSceneSaved(Scene scene)
@@ -130,19 +204,63 @@ namespace Unity.Netcode.GameObjects.Editor
             {
                 return;
             }
-            if (Repair(scene) == 0)
+            if (!s_PendingSaves.TryGetValue(scene, out var savedTo))
             {
                 return;
             }
+            s_PendingSaves.Remove(scene);
             s_Saving = true;
             try
             {
-                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
-                UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+                if (!string.IsNullOrEmpty(savedTo) && !PathsMatch(savedTo, scene.path))
+                {
+                    RepairCopy(savedTo);
+                }
+                else if (Repair(scene) > 0)
+                {
+                    UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+                    UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+                }
             }
             finally
             {
                 s_Saving = false;
+            }
+        }
+
+        private static bool PathsMatch(string a, string b)
+        {
+            return string.Equals(a?.Replace('\\', '/'), b?.Replace('\\', '/'), System.StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// A save as copy wrote the scene to <paramref name="path"/> while the scene in memory kept its own path (or
+        /// none). Loading the copy gives its objects their ids in memory only, so open it, record the ids, and save it.
+        /// </summary>
+        private static void RepairCopy(string path)
+        {
+            var copy = SceneManager.GetSceneByPath(path);
+            var openedHere = !copy.IsValid() || !copy.isLoaded;
+            if (openedHere)
+            {
+                copy = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Additive);
+            }
+            try
+            {
+                foreach (var networkObject in FindObjects.FromSceneByType<NetworkObject>(copy, true))
+                {
+                    networkObject.OnValidate();
+                    RecordInstanceId(networkObject);
+                }
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(copy);
+                UnityEditor.SceneManagement.EditorSceneManager.SaveScene(copy);
+            }
+            finally
+            {
+                if (openedHere)
+                {
+                    UnityEditor.SceneManagement.EditorSceneManager.CloseScene(copy, true);
+                }
             }
         }
     }
