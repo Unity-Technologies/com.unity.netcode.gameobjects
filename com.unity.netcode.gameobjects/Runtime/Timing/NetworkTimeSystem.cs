@@ -164,7 +164,7 @@ namespace Unity.Netcode
             {
                 if (m_NetworkManager.CMBServiceConnection)
                 {
-                    UnityEngine.Debug.Log($"[CMBDBG][Client-{m_NetworkManager.LocalClientId}] HardReset rt={UnityEngine.Time.realtimeSinceStartupAsDouble:F4} server {serverTimeBefore:F4} -> {ServerTime:F4} (step {ServerTime - serverTimeBefore:F4}) local={LocalTime:F4} syncs={SyncCount}");
+                    Debug.Log($"[CMBDBG][Client-{m_NetworkManager.LocalClientId}] HardReset rt={Time.realtimeSinceStartupAsDouble:F4} server {serverTimeBefore:F4} -> {ServerTime:F4} (step {ServerTime - serverTimeBefore:F4}) local={LocalTime:F4} syncs={SyncCount}");
                 }
                 m_NetworkTickSystem.Reset(LocalTime, ServerTime);
             }

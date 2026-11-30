@@ -300,7 +300,7 @@ namespace Unity.Netcode
                 );
             if (canSend && HasTraitsForDebug())
             {
-                UnityEngine.Debug.Log($"[CMBDBG][Client-{m_NetworkManager.LocalClientId}] CanSend {Name} rt={UnityEngine.Time.realtimeSinceStartupAsDouble:F4} time={time:F4} lastSent={LastUpdateSent:F4} since={timeSinceLastUpdate:F4} min={UpdateTraits.MinSecondsBetweenUpdates} max={UpdateTraits.MaxSecondsBetweenUpdates} useServerTime={m_UseServerTime} dirty={IsDirty()}");
+                Debug.Log($"[CMBDBG][Client-{m_NetworkManager.LocalClientId}] CanSend {Name} rt={Time.realtimeSinceStartupAsDouble:F4} time={time:F4} lastSent={LastUpdateSent:F4} since={timeSinceLastUpdate:F4} min={UpdateTraits.MinSecondsBetweenUpdates} max={UpdateTraits.MaxSecondsBetweenUpdates} useServerTime={m_UseServerTime} dirty={IsDirty()}");
             }
             return canSend;
         }
@@ -316,7 +316,7 @@ namespace Unity.Netcode
             LastUpdateSent = m_UseServerTime ? m_NetworkManager.ServerTime.Time : m_NetworkManager.NetworkTimeSystem.LocalTime;
             if (HasTraitsForDebug())
             {
-                UnityEngine.Debug.Log($"[CMBDBG][Client-{m_NetworkManager.LocalClientId}] UpdateLastSentTime {Name} rt={UnityEngine.Time.realtimeSinceStartupAsDouble:F4} lastSent={LastUpdateSent:F4} serverTime={m_NetworkManager.ServerTime.Time:F4} localTime={m_NetworkManager.NetworkTimeSystem.LocalTime:F4}");
+                Debug.Log($"[CMBDBG][Client-{m_NetworkManager.LocalClientId}] UpdateLastSentTime {Name} rt={Time.realtimeSinceStartupAsDouble:F4} lastSent={LastUpdateSent:F4} serverTime={m_NetworkManager.ServerTime.Time:F4} localTime={m_NetworkManager.NetworkTimeSystem.LocalTime:F4}");
             }
         }
 
