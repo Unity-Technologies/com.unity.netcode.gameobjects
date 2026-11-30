@@ -31,6 +31,34 @@ namespace Unity.Netcode.RuntimeTests
             m_PlayerPrefab.AddComponent<NetworkVariableTraitsComponent>();
         }
 
+        /// <summary>
+        /// The CMB service stamps ConnectionApproved and TimeSync from different clocks, so ServerTime can jump
+        /// forward at the first interval TimeSync and make the update traits fire early (UUM-164308).
+        /// Wait until every client has applied that TimeSync before any test starts timing.
+        /// </summary>
+        protected override IEnumerator OnServerAndClientsConnected()
+        {
+            if (m_UseCmbService)
+            {
+                yield return WaitForConditionOrTimeOut(AllClientsReceivedIntervalTimeSync);
+                AssertOnTimeout("Timed out waiting for the first interval TimeSync from the CMB service!");
+            }
+            yield return base.OnServerAndClientsConnected();
+        }
+
+        private bool AllClientsReceivedIntervalTimeSync()
+        {
+            foreach (var networkManager in m_NetworkManagers)
+            {
+                // The service sends one TimeSync on connect; the second is the first interval TimeSync.
+                if (networkManager.NetworkTimeSystem.SyncCount < 2)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         public NetworkVariableTraitsComponent GetAuthorityComponent()
         {
             return GetAuthorityNetworkManager().LocalClient.PlayerObject.GetComponent<NetworkVariableTraitsComponent>();
