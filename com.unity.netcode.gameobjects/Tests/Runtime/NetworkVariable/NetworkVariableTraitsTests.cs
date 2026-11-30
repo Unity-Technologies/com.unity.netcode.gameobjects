@@ -36,6 +36,31 @@ namespace Unity.Netcode.RuntimeTests
             return GetAuthorityNetworkManager().LocalClient.PlayerObject.GetComponent<NetworkVariableTraitsComponent>();
         }
 
+        private void DebugTrace(string phase, TimeoutHelper timeoutHelper = null)
+        {
+            var authorityManager = GetAuthorityNetworkManager();
+            var authorityComponent = GetAuthorityComponent();
+            Debug.Log($"[CMBDBG][Test] {TestContext.CurrentContext.Test.Name} {phase} rt={Time.realtimeSinceStartupAsDouble:F4} authority=Client-{authorityManager.LocalClientId} " +
+                $"server={authorityManager.ServerTime.Time:F4} local={authorityManager.LocalTime.Time:F4} lastSent={authorityComponent.TheVariable.LastUpdateSent:F4} " +
+                $"syncs={authorityManager.NetworkTimeSystem.SyncCount} timedOut={(timeoutHelper != null ? timeoutHelper.TimedOut.ToString() : "-")}");
+        }
+
+        private void TraceValueReceipt()
+        {
+            var authorityManager = GetAuthorityNetworkManager();
+            var authorityComponent = GetAuthorityComponent();
+            foreach (var client in m_ClientNetworkManagers)
+            {
+                if (client == authorityManager || !client.SpawnManager.SpawnedObjects.TryGetValue(authorityComponent.NetworkObjectId, out var instance))
+                {
+                    continue;
+                }
+                var manager = client;
+                instance.GetComponent<NetworkVariableTraitsComponent>().TheVariable.OnValueChanged += (previous, current) =>
+                    Debug.Log($"[CMBDBG][Client-{manager.LocalClientId}] Received TheVariable {previous} -> {current} rt={Time.realtimeSinceStartupAsDouble:F4} server={manager.ServerTime.Time:F4}");
+            }
+        }
+
         private bool AllAuthorityInstanceValuesMatch(float firstValue, float secondValue = 0.0f)
         {
             m_ErrorLog.Clear();
@@ -74,10 +99,13 @@ namespace Unity.Netcode.RuntimeTests
             var authorityComponent = GetAuthorityComponent();
             authorityComponent.TheVariable.CheckExceedsDirtinessThreshold = (in float value, in float newValue) => Mathf.Abs(newValue - value) >= 0.1;
 
+            TraceValueReceipt();
+            DebugTrace("start");
             var timeoutHelper = new TimeoutHelper(1.0f);
             var newValue = 0.05f;
             authorityComponent.TheVariable.Value = newValue;
             yield return WaitForConditionOrTimeOut(() => AllAuthorityInstanceValuesMatch(newValue), timeoutHelper);
+            DebugTrace("waited", timeoutHelper);
             Assert.True(timeoutHelper.TimedOut, $"Non-authority instances recieved changes when they should not have!");
         }
 
@@ -87,10 +115,13 @@ namespace Unity.Netcode.RuntimeTests
             var authorityComponent = GetAuthorityComponent();
             authorityComponent.TheVariable.CheckExceedsDirtinessThreshold = (in float value, in float newValue) => Mathf.Abs(newValue - value) >= 0.1;
 
+            TraceValueReceipt();
+            DebugTrace("start");
             var timeoutHelper = new TimeoutHelper(1.0f);
             var newValue = 0.15f;
             authorityComponent.TheVariable.Value = newValue;
             yield return WaitForConditionOrTimeOut(() => AllAuthorityInstanceValuesMatch(newValue), timeoutHelper);
+            DebugTrace("waited", timeoutHelper);
             AssertOnTimeout($"{m_ErrorLog}", timeoutHelper);
         }
 
@@ -102,15 +133,19 @@ namespace Unity.Netcode.RuntimeTests
             authorityComponent.TheVariable.SetUpdateTraits(new NetworkVariableUpdateTraits { MaxSecondsBetweenUpdates = 1.0f });
             authorityComponent.TheVariable.UpdateLastSentTime();
 
+            TraceValueReceipt();
+            DebugTrace("start");
             var timeoutHelper = new TimeoutHelper(0.62f);
             var newValue = 0.05f;
             authorityComponent.TheVariable.Value = newValue;
             // We expect a timeout for this condition
             yield return WaitForConditionOrTimeOut(() => AllAuthorityInstanceValuesMatch(newValue), timeoutHelper);
+            DebugTrace("waited", timeoutHelper);
             Assert.True(timeoutHelper.TimedOut, $"Non-authority instances recieved changes when they should not have!\n {m_ErrorLog.ToString()}");
 
             // Now we expect this to not timeout
             yield return WaitForConditionOrTimeOut(() => AllAuthorityInstanceValuesMatch(newValue), timeoutHelper);
+            DebugTrace("waited", timeoutHelper);
             AssertOnTimeout($"{m_ErrorLog}", timeoutHelper);
         }
 
@@ -122,15 +157,19 @@ namespace Unity.Netcode.RuntimeTests
             authorityComponent.TheVariable.SetUpdateTraits(new NetworkVariableUpdateTraits { MinSecondsBetweenUpdates = 1 });
             authorityComponent.TheVariable.UpdateLastSentTime();
 
+            TraceValueReceipt();
+            DebugTrace("start");
             var timeoutHelper = new TimeoutHelper(0.62f);
             var newValue = 0.15f;
             authorityComponent.TheVariable.Value = newValue;
             // We expect a timeout for this condition
             yield return WaitForConditionOrTimeOut(() => AllAuthorityInstanceValuesMatch(newValue), timeoutHelper);
+            DebugTrace("waited", timeoutHelper);
             Assert.True(timeoutHelper.TimedOut, $"Non-authority instances recieved changes when they should not have!");
 
             // Now we expect this to not timeout
             yield return WaitForConditionOrTimeOut(() => AllAuthorityInstanceValuesMatch(newValue), timeoutHelper);
+            DebugTrace("waited", timeoutHelper);
             AssertOnTimeout($"{m_ErrorLog}", timeoutHelper);
         }
 
@@ -141,15 +180,19 @@ namespace Unity.Netcode.RuntimeTests
             authorityComponent.TheVariable.SetUpdateTraits(new NetworkVariableUpdateTraits { MinSecondsBetweenUpdates = 1 });
             authorityComponent.TheVariable.UpdateLastSentTime();
 
+            TraceValueReceipt();
+            DebugTrace("start");
             var timeoutHelper = new TimeoutHelper(0.62f);
             var newValue = 0.15f;
             authorityComponent.TheVariable.Value = newValue;
             // We expect a timeout for this condition
             yield return WaitForConditionOrTimeOut(() => AllAuthorityInstanceValuesMatch(newValue), timeoutHelper);
+            DebugTrace("waited", timeoutHelper);
             Assert.True(timeoutHelper.TimedOut, $"Non-authority instances recieved changes when they should not have!");
 
             // Now we expect this to not timeout
             yield return WaitForConditionOrTimeOut(() => AllAuthorityInstanceValuesMatch(newValue), timeoutHelper);
+            DebugTrace("waited", timeoutHelper);
             AssertOnTimeout($"{m_ErrorLog}", timeoutHelper);
         }
 
@@ -165,18 +208,22 @@ namespace Unity.Netcode.RuntimeTests
             authorityComponent.TheVariable.SetUpdateTraits(new NetworkVariableUpdateTraits { MinSecondsBetweenUpdates = 1 });
             authorityComponent.TheVariable.UpdateLastSentTime();
 
+            TraceValueReceipt();
+            DebugTrace("start");
             var timeoutHelper = new TimeoutHelper(0.62f);
             var firstValue = 0.15f;
             var secondValue = 0.15f;
             authorityComponent.TheVariable.Value = firstValue;
             // We expect a timeout for this condition
             yield return WaitForConditionOrTimeOut(() => AllAuthorityInstanceValuesMatch(firstValue, secondValue), timeoutHelper);
+            DebugTrace("waited", timeoutHelper);
             Assert.True(timeoutHelper.TimedOut, $"Non-authority instances recieved changes when they should not have!");
 
             secondValue = 1.5f;
             authorityComponent.AnotherVariable.Value = secondValue;
             // Now we expect this to not timeout
             yield return WaitForConditionOrTimeOut(() => AllAuthorityInstanceValuesMatch(firstValue, secondValue), timeoutHelper);
+            DebugTrace("waited", timeoutHelper);
             AssertOnTimeout($"{m_ErrorLog}", timeoutHelper);
         }
     }
