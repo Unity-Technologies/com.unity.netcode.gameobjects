@@ -302,6 +302,10 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
             {
                 detail.State = DescribeBehaviourState(manager, networkObject, behaviourFilter);
             }
+            else
+            {
+                RequireBehaviour(networkObject, behaviourFilter);
+            }
             return detail;
         }
 

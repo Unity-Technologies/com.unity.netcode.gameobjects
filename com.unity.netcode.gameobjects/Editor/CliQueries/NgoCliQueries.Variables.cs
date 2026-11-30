@@ -27,16 +27,13 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
             var states = new List<BehaviourState>();
             foreach (var behaviour in OwnedBehaviours(networkObject))
             {
-                var type = behaviour.GetType();
-                if (!string.IsNullOrEmpty(behaviourFilter)
-                    && !string.Equals(type.Name, behaviourFilter, StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(type.FullName, behaviourFilter, StringComparison.OrdinalIgnoreCase))
+                if (!MatchesBehaviour(behaviour, behaviourFilter))
                 {
                     continue;
                 }
                 var state = new BehaviourState
                 {
-                    Behaviour = type.Name,
+                    Behaviour = behaviour.GetType().Name,
                     Path = RelativePath(networkObject.transform, behaviour.transform),
                 };
                 foreach (var variable in behaviour.NetworkVariableFields)
@@ -45,11 +42,40 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
                 }
                 states.Add(state);
             }
-            if (states.Count == 0 && !string.IsNullOrEmpty(behaviourFilter))
+            if (states.Count == 0)
             {
-                throw new ArgumentException($"{networkObject.name} has no NetworkBehaviour named '{behaviourFilter}'. Its behaviours are listed under behaviours in netcode.gameobjects get_object.");
+                RequireBehaviour(networkObject, behaviourFilter);
             }
             return states;
+        }
+
+        /// <summary>True when there's no filter, or the behaviour's type name or full name matches it.</summary>
+        private static bool MatchesBehaviour(NetworkBehaviour behaviour, string behaviourFilter)
+        {
+            if (string.IsNullOrEmpty(behaviourFilter))
+            {
+                return true;
+            }
+            var type = behaviour.GetType();
+            return string.Equals(type.Name, behaviourFilter, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(type.FullName, behaviourFilter, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Throws when a behaviour filter matches none of the NetworkObject's behaviours, so a typo isn't silently ignored.</summary>
+        internal static void RequireBehaviour(NetworkObject networkObject, string behaviourFilter)
+        {
+            if (string.IsNullOrEmpty(behaviourFilter))
+            {
+                return;
+            }
+            foreach (var behaviour in OwnedBehaviours(networkObject))
+            {
+                if (MatchesBehaviour(behaviour, behaviourFilter))
+                {
+                    return;
+                }
+            }
+            throw new ArgumentException($"{networkObject.name} has no NetworkBehaviour named '{behaviourFilter}'. Its behaviours are listed under behaviours in netcode.gameobjects get_object.");
         }
 
         /// <summary>The NetworkBehaviours NGO assigns to this NetworkObject: a nested NetworkObject owns the ones below it.</summary>
@@ -83,16 +109,16 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
                 var valueProperty = GetValueProperty(variable.GetType());
                 if (valueProperty != null)
                 {
-                    state.Value = FormatTopLevel(valueProperty.GetValue(variable), state);
+                    state.Value = FormatTopLevel(valueProperty.GetValue(variable), state, manager);
                 }
                 else if (variable is IEnumerable collection)
                 {
-                    state.Value = FormatTopLevel(collection, state);
+                    state.Value = FormatTopLevel(collection, state, manager);
                 }
                 else if (GetEnumeratorMethod(variable.GetType()) is { } getEnumerator)
                 {
                     // NetworkList<T> has a public GetEnumerator but doesn't implement IEnumerable.
-                    state.Value = FormatTopLevel(new EnumeratorSource((IEnumerator)getEnumerator.Invoke(variable, null)), state);
+                    state.Value = FormatTopLevel(new EnumeratorSource((IEnumerator)getEnumerator.Invoke(variable, null)), state, manager);
                 }
                 else
                 {
@@ -141,33 +167,67 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
             public IEnumerator GetEnumerator() => m_Enumerator;
         }
 
-        private static object FormatTopLevel(object value, VariableState state)
+        /// <summary>A variable's own collection reports its full size in Count and Truncated instead of a marker entry.</summary>
+        private static object FormatTopLevel(object value, VariableState state, NetworkManager manager)
         {
+            if (value is IDictionary dictionary)
+            {
+                var map = FormatDictionary(dictionary, 1, manager, out var total);
+                state.Count = total;
+                state.Truncated = total > MaxElementsShown;
+                return map;
+            }
             if (value is IEnumerable collection && !IsScalar(value))
             {
-                var items = new List<object>();
-                var count = 0;
-                foreach (var item in collection)
-                {
-                    if (count < MaxElementsShown)
-                    {
-                        items.Add(FormatValue(item, 1));
-                    }
-                    count++;
-                }
-                state.Count = count;
-                state.Truncated = count > MaxElementsShown;
+                var items = FormatList(collection, 1, manager, out var total);
+                state.Count = total;
+                state.Truncated = total > MaxElementsShown;
                 return items;
             }
-            return FormatValue(value, 0);
+            return FormatValue(value, 0, manager);
+        }
+
+        /// <summary>The marker that ends a nested collection cut at <see cref="MaxElementsShown"/>.</summary>
+        internal static string MoreMarker(int hidden) => $"(+{hidden} more)";
+
+        private static Dictionary<string, object> FormatDictionary(IDictionary dictionary, int depth, NetworkManager manager, out int total)
+        {
+            var result = new Dictionary<string, object>();
+            total = 0;
+            foreach (DictionaryEntry entry in dictionary)
+            {
+                if (total < MaxElementsShown)
+                {
+                    result[Convert.ToString(entry.Key, CultureInfo.InvariantCulture)] = depth <= k_MaxValueDepth ? FormatValue(entry.Value, depth, manager) : entry.Value?.ToString();
+                }
+                total++;
+            }
+            return result;
+        }
+
+        private static List<object> FormatList(IEnumerable collection, int depth, NetworkManager manager, out int total)
+        {
+            var result = new List<object>();
+            total = 0;
+            foreach (var item in collection)
+            {
+                if (total < MaxElementsShown)
+                {
+                    result.Add(depth <= k_MaxValueDepth ? FormatValue(item, depth, manager) : item?.ToString());
+                }
+                total++;
+            }
+            return result;
         }
 
         /// <summary>
         /// Turns a NetworkVariable value into plain data the CLI can return: numbers, strings and enum names as they
         /// are, Unity vectors, quaternions and colours as arrays, references as their ids and names, collections as
-        /// capped lists, and other structs and classes as their public fields, a couple of levels deep.
+        /// capped lists and maps, and other structs and classes as their public and serialized fields, a couple of
+        /// levels deep. References resolve on <paramref name="manager"/>, the peer being read; null means
+        /// NetworkManager.Singleton.
         /// </summary>
-        internal static object FormatValue(object value, int depth)
+        internal static object FormatValue(object value, int depth, NetworkManager manager = null)
         {
             switch (value)
             {
@@ -198,16 +258,9 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
                 case Color32 c:
                     return new[] { (int)c.r, c.g, c.b, c.a };
                 case NetworkObjectReference reference:
-                    return DescribeReference(reference);
+                    return DescribeReference(reference, manager);
                 case NetworkBehaviourReference reference:
-                    return reference.TryGet(out NetworkBehaviour referenced)
-                        ? new Dictionary<string, object>
-                        {
-                            ["networkObjectId"] = (long)referenced.NetworkObjectId,
-                            ["behaviour"] = referenced.GetType().Name,
-                            ["name"] = referenced.name,
-                        }
-                        : null;
+                    return DescribeReference(reference, manager);
                 case UnityEngine.Object unityObject:
                     // A destroyed object compares equal to null.
                     return unityObject ? unityObject.name : null;
@@ -222,54 +275,105 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
             {
                 return value.ToString();
             }
+            // Nested collections have no Count of their own, so a cut one ends with a marker saying how much is hidden.
             if (value is IDictionary dictionary)
             {
-                var result = new Dictionary<string, object>();
-                foreach (DictionaryEntry entry in dictionary)
+                var map = FormatDictionary(dictionary, depth + 1, manager, out var total);
+                if (total > MaxElementsShown)
                 {
-                    if (result.Count == MaxElementsShown)
-                    {
-                        break;
-                    }
-                    result[Convert.ToString(entry.Key, CultureInfo.InvariantCulture)] = depth < k_MaxValueDepth ? FormatValue(entry.Value, depth + 1) : entry.Value?.ToString();
+                    map[MoreMarker(total - MaxElementsShown)] = null;
                 }
-                return result;
+                return map;
             }
             if (value is IEnumerable enumerable)
             {
-                var result = new List<object>();
-                foreach (var item in enumerable)
+                var items = FormatList(enumerable, depth + 1, manager, out var total);
+                if (total > MaxElementsShown)
                 {
-                    if (result.Count == MaxElementsShown)
-                    {
-                        break;
-                    }
-                    result.Add(depth < k_MaxValueDepth ? FormatValue(item, depth + 1) : item?.ToString());
+                    items.Add(MoreMarker(total - MaxElementsShown));
                 }
-                return result;
+                return items;
             }
             if (depth >= k_MaxValueDepth)
             {
                 return value.ToString();
             }
-            var fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public);
-            if (fields.Length == 0)
+            var fields = GetDataFields(type);
+            if (fields.Count == 0)
             {
                 return value.ToString();
             }
             var members = new Dictionary<string, object>();
-            foreach (var field in fields)
+            foreach (var (name, field) in fields)
             {
-                members[field.Name] = FormatValue(field.GetValue(value), depth + 1);
+                members[name] = FormatValue(field.GetValue(value), depth + 1, manager);
             }
             return members;
         }
 
-        private static Dictionary<string, object> DescribeReference(NetworkObjectReference reference)
+        private static readonly Dictionary<Type, List<(string Name, FieldInfo Field)>> s_DataFields = new Dictionary<Type, List<(string, FieldInfo)>>();
+
+        /// <summary>
+        /// The fields that hold a struct or class's data, as Unity serializes it: public fields, and non-public ones
+        /// marked [SerializeField] (an auto-property's [field: SerializeField] backing field goes by the property name).
+        /// </summary>
+        private static List<(string Name, FieldInfo Field)> GetDataFields(Type type)
         {
-            var result = new Dictionary<string, object> { ["networkObjectId"] = (long)reference.NetworkObjectId };
-            if (reference.TryGet(out var referenced))
+            if (!s_DataFields.TryGetValue(type, out var fields))
             {
+                fields = new List<(string, FieldInfo)>();
+                foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+                {
+                    if (field.IsPublic || field.IsDefined(typeof(SerializeField), false))
+                    {
+                        var name = field.Name;
+                        if (name.StartsWith("<", StringComparison.Ordinal) && name.EndsWith(">k__BackingField", StringComparison.Ordinal))
+                        {
+                            name = name.Substring(1, name.Length - "<>k__BackingField".Length);
+                        }
+                        fields.Add((name, field));
+                    }
+                }
+                s_DataFields[type] = fields;
+            }
+            return fields;
+        }
+
+        /// <summary>
+        /// A default reference (id 0, never assigned to a spawned object) or one made from null (id ulong.MaxValue)
+        /// points at nothing.
+        /// </summary>
+        private static bool IsEmpty(NetworkObjectReference reference) => reference.NetworkObjectId is 0 or ulong.MaxValue;
+
+        /// <summary>An empty reference is null; one this peer can't resolve keeps its ids and has no name.</summary>
+        private static Dictionary<string, object> DescribeReference(NetworkObjectReference reference, NetworkManager manager)
+        {
+            if (IsEmpty(reference))
+            {
+                return null;
+            }
+            var result = new Dictionary<string, object> { ["networkObjectId"] = (long)reference.NetworkObjectId };
+            if (reference.TryGet(out var referenced, manager))
+            {
+                result["name"] = referenced.name;
+            }
+            return result;
+        }
+
+        private static Dictionary<string, object> DescribeReference(NetworkBehaviourReference reference, NetworkManager manager)
+        {
+            if (IsEmpty(reference.ObjectReference))
+            {
+                return null;
+            }
+            var result = new Dictionary<string, object>
+            {
+                ["networkObjectId"] = (long)reference.ObjectReference.NetworkObjectId,
+                ["behaviourId"] = (int)reference.NetworkBehaviourId,
+            };
+            if (reference.TryGet(out NetworkBehaviour referenced, manager))
+            {
+                result["behaviour"] = referenced.GetType().Name;
                 result["name"] = referenced.name;
             }
             return result;

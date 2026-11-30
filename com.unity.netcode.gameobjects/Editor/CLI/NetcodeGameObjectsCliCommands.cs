@@ -33,12 +33,12 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
             [CliArg("manager", "NetworkManager name or hierarchy path, when there are several.")] string manager = null)
             => NgoCliOutput.ToWire(NgoCliQueries.ListObjects(manager, nameContains, owner, limit));
 
-        [CliGroupCommand(k_Group, "One spawned NetworkObject: owner, authority, ownership flags and who may change them, observers, NetworkBehaviours (nested ones with their child path), scene, position, and each behaviour's NetworkVariable and NetworkList values as this peer sees them. Requires a running session.", Tags = new[] { Tag })]
+        [CliGroupCommand(k_Group, "One spawned NetworkObject: owner, authority, ownership flags and who may change them, observers, NetworkBehaviours, scene, position, and each behaviour's child path and NetworkVariable and NetworkList values as this peer sees them. Requires a running session.", Tags = new[] { Tag })]
         private static object GetObject(
             [CliArg("id", "NetworkObjectId, from netcode.gameobjects list_objects.", Required = true)] long id,
             [CliArg("manager", "NetworkManager name or hierarchy path, when there are several.")] string manager = null,
             [CliArg("behaviour", "Only this NetworkBehaviour's variables, by type name.")] string behaviour = null,
-            [CliArg("variables", "Include NetworkVariable values. False gives the short form.")] bool variables = true)
+            [CliArg("variables", "Include each behaviour's child path and NetworkVariable values. False gives the short form.")] bool variables = true)
             => NgoCliOutput.ToWire(NgoCliQueries.GetObject(id, manager, behaviour, variables));
 
         [CliGroupCommand(k_Group, "Instantiate and spawn a registered network prefab. Server or host in client-server; any client in distributed authority (which then owns it). Returns the spawned object.", Tags = new[] { Tag })]

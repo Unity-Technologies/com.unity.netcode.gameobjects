@@ -402,8 +402,9 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
         // --- Audit ---
 
         /// <summary>
-        /// Runs the NetworkManager checks (<see cref="ValidateConfig"/>), the network prefab checks
-        /// (<see cref="AuditPrefabs"/>), or both, and returns their issues as one list, NetworkManagers first.
+        /// Runs the NetworkManager checks (<see cref="ValidateConfig"/>), the in-scene NetworkObject checks
+        /// (<see cref="AuditScenes"/>), the network prefab checks (<see cref="AuditPrefabs"/>), or all three, and
+        /// returns their issues as one list in that order: NetworkManagers, then scenes, then prefabs.
         /// </summary>
         internal static ProjectAuditResult Audit(string scope, string folder, int limit, string managerFilter)
         {
@@ -480,9 +481,10 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
         }
 
         /// <summary>
-        /// Checks the NetworkObjects placed in the open scenes for a missing network id (GlobalObjectIdHash 0). NGO
-        /// can't match such an object across peers, so it never spawns and a session that waits for it never starts.
-        /// It happens when a NetworkObject is added to a scene before the scene is first saved.
+        /// Checks the NetworkObjects placed in the open scenes for a missing scene id: GlobalObjectIdHash 0, or a
+        /// prefab instance still carrying its prefab asset's id. NGO can't match such an object across peers (several
+        /// instances share the prefab's id), so it doesn't spawn and a session that waits for it never starts. It
+        /// happens when a NetworkObject is added to a scene before the scene is first saved.
         /// </summary>
         internal static (int ObjectsChecked, List<AuditIssue> Issues) AuditScenes()
         {
@@ -500,7 +502,7 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
                 foreach (var networkObject in FindObjects.FromSceneByType<NetworkObject>(scene, true))
                 {
                     checkedCount++;
-                    if (networkObject.GlobalObjectIdHash == 0)
+                    if (InSceneNetworkObjectIdRepair.NeedsSceneId(networkObject))
                     {
                         missing.Add(GetHierarchyPath(networkObject.transform));
                     }
@@ -517,7 +519,7 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
                         Code = "SCENE_NOT_SAVED",
                         Area = "scenes",
                         Asset = SceneLabel(scene),
-                        Message = $"{missing.Count} NetworkObject(s) in a scene that has never been saved have no network id yet: {names}. Save the scene; NGO assigns the ids when it has a path.",
+                        Message = $"{missing.Count} NetworkObject(s) in a scene that has never been saved have no network id of their own yet: {names}. Save the scene; NGO assigns the ids when it has a path.",
                     }
                     : new AuditIssue
                     {
@@ -525,7 +527,7 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
                         Code = "IN_SCENE_ID_MISSING",
                         Area = "scenes",
                         Asset = scene.path,
-                        Message = $"{missing.Count} in-scene NetworkObject(s) have no network id (GlobalObjectIdHash 0), so they never spawn: {names}. Save the scene to assign them (a scene saved by this NGO version gets them on save), or reopen it, mark it dirty and save.",
+                        Message = $"{missing.Count} in-scene NetworkObject(s) have no network id of their own (GlobalObjectIdHash 0, or a prefab instance still carrying its prefab's id), so they don't spawn: {names}. Save the scene to assign them (a scene saved by this NGO version gets them on save), or reopen it, mark it dirty and save.",
                     });
             }
             return (checkedCount, issues);
