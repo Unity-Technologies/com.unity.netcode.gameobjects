@@ -4838,10 +4838,15 @@ namespace Unity.Netcode.Components
             /// </summary>
             internal void TickUpdate()
             {
-                // TODO FIX: The local NetworkTickSystem can invoke with the same network tick as before
-                if (CurrentTick <= m_LastTick)
+                if (CurrentTick == m_LastTick)
                 {
                     return;
+                }
+                // If the clock stepped back, keep sending with ticks above the last one sent:
+                // non-authority instances drop any state that is not newer than the last one they received.
+                if (CurrentTick < m_LastTick)
+                {
+                    CurrentTick = m_LastTick + 1;
                 }
                 if (m_NetworkManager == null || m_NetworkManager.ShutdownInProgress || !m_NetworkManager.IsListening)
                 {
