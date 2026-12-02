@@ -168,7 +168,7 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
         }
 
         /// <summary>A variable's own collection reports its full size in Count and Truncated instead of a marker entry.</summary>
-        private static object FormatTopLevel(object value, VariableState state, NetworkManager manager)
+        internal static object FormatTopLevel(object value, VariableState state, NetworkManager manager)
         {
             if (value is IDictionary dictionary)
             {
@@ -382,6 +382,10 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
         /// <summary>Values best shown as their text: Unity.Collections fixed strings, and Guid-like types with no fields.</summary>
         private static bool IsScalar(object value)
         {
+            if (value is string)
+            {
+                return true;
+            }
             var type = value.GetType();
             return (type.Namespace == "Unity.Collections" && type.Name.StartsWith("FixedString", StringComparison.Ordinal))
                 || value is Guid || value is DateTime || value is TimeSpan;
