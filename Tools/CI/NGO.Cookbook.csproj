@@ -17,7 +17,7 @@
         <PackageReference Include="RecipeEngine.Api.Extensions" Version="8.11.0" />
         <PackageReference Include="RecipeEngine.Modules.Api" Version="6.10.0" />
         <PackageReference Include="RecipeEngine.Modules.Wrench" Version="3.35.0" />
-        <PackageReference Include="RecipeEngine.Modules.BuildAutomation" Version="1.7.0" />
+        <PackageReference Include="RecipeEngine.Modules.BuildAutomation" Version="1.20.0" />
     </ItemGroup>
 
 </Project>
