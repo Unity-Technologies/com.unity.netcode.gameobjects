@@ -236,15 +236,18 @@ namespace Unity.Netcode.GameObjects.Editor
         /// <summary>
         /// A save as copy wrote the scene to <paramref name="path"/> while the scene in memory kept its own path (or
         /// none). Loading the copy gives its objects their ids in memory only, so open it, record the ids, and save it.
+        /// If a scene at that path is already open, its contents in memory are not what was just written, and saving
+        /// it would overwrite the copy; leave the file alone and say how to fix it.
         /// </summary>
         private static void RepairCopy(string path)
         {
-            var copy = SceneManager.GetSceneByPath(path);
-            var openedHere = !copy.IsValid() || !copy.isLoaded;
-            if (openedHere)
+            var loaded = SceneManager.GetSceneByPath(path);
+            if (loaded.IsValid() && loaded.isLoaded)
             {
-                copy = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Additive);
+                Debug.LogWarning($"[Netcode] Didn't give the {nameof(NetworkObject)}s in the copy at {path} their network ids, because a scene at that path is open. Close it, reopen {path}, mark it dirty and save it.");
+                return;
             }
+            var copy = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Additive);
             try
             {
                 foreach (var networkObject in FindObjects.FromSceneByType<NetworkObject>(copy, true))
@@ -257,10 +260,7 @@ namespace Unity.Netcode.GameObjects.Editor
             }
             finally
             {
-                if (openedHere)
-                {
-                    UnityEditor.SceneManagement.EditorSceneManager.CloseScene(copy, true);
-                }
+                UnityEditor.SceneManagement.EditorSceneManager.CloseScene(copy, true);
             }
         }
     }

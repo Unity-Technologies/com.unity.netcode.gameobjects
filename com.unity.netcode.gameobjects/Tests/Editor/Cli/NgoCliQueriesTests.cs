@@ -979,6 +979,19 @@ namespace Unity.Netcode.GameObjects.EditorTests
             Assert.IsNull(NgoCliQueries.FormatValue(null, 0));
         }
 
+        [Test]
+        public void FormatTopLevel_ReturnsAStringAsAValueNotACollection()
+        {
+            var state = new VariableState();
+            Assert.AreEqual("Alice", NgoCliQueries.FormatTopLevel("Alice", state, null));
+            Assert.IsNull(state.Count, "A string has no element count.");
+            Assert.IsFalse(state.Truncated);
+
+            var list = new VariableState();
+            CollectionAssert.AreEqual(new object[] { 1, 2 }, (List<object>)NgoCliQueries.FormatTopLevel(new List<int> { 1, 2 }, list, null));
+            Assert.AreEqual(2, list.Count, "Real collections still report their size.");
+        }
+
         /// <summary>
         /// get_object returns each owned behaviour's NetworkVariable values, nested behaviours with their child path,
         /// and NetworkList contents, so they can be read without script eval.

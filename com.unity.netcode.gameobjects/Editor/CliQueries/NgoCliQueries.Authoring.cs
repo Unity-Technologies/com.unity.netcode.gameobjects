@@ -501,6 +501,11 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
                 var missing = new List<string>();
                 foreach (var networkObject in FindObjects.FromSceneByType<NetworkObject>(scene, true))
                 {
+                    // Objects spawned at runtime aren't in-scene objects; one built at runtime always has id 0.
+                    if (networkObject.IsSpawned && !networkObject.InScenePlaced)
+                    {
+                        continue;
+                    }
                     checkedCount++;
                     if (InSceneNetworkObjectIdRepair.NeedsSceneId(networkObject))
                     {
