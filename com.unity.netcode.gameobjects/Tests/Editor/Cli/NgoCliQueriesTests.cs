@@ -510,6 +510,11 @@ namespace Unity.Netcode.GameObjects.EditorTests
             {
                 Assert.IsTrue(Regex.IsMatch(text, $@"propertyPath: GlobalObjectIdHash\s+value: {id}\b"), $"The file overrides the id with {id}.");
             }
+            // The scene isn't in the build list, so OnValidate doesn't record the source prefab; without it, a session
+            // with scene management off would send the scene id, which clients can't spawn.
+            Assert.AreEqual(prefabId, first.InScenePlacedSourceGlobalObjectIdHash);
+            Assert.AreEqual(prefabId, second.InScenePlacedSourceGlobalObjectIdHash);
+            Assert.IsTrue(Regex.IsMatch(text, $@"propertyPath: InScenePlacedSourceGlobalObjectIdHash\s+value: {prefabId}\b"), "The file records the source prefab's id.");
             Assert.IsEmpty(NgoCliQueries.Audit("scenes", null, 50, null).Issues);
 
             // A scene saved before this fix can still hold an instance with its prefab's id.
@@ -885,6 +890,11 @@ namespace Unity.Netcode.GameObjects.EditorTests
             public FixedString32Bytes Label;
         }
 
+        internal struct CliTestKey
+        {
+            public int Id;
+        }
+
         internal class CliStateBehaviour : NetworkBehaviour
         {
             public NetworkVariable<int> Counter = new NetworkVariable<int>();
@@ -990,6 +1000,27 @@ namespace Unity.Netcode.GameObjects.EditorTests
             var list = new VariableState();
             CollectionAssert.AreEqual(new object[] { 1, 2 }, (List<object>)NgoCliQueries.FormatTopLevel(new List<int> { 1, 2 }, list, null));
             Assert.AreEqual(2, list.Count, "Real collections still report their size.");
+        }
+
+        /// <summary>
+        /// Keys that aren't simple values can share the same text (a struct or reference without ToString), so such a
+        /// dictionary becomes a list of {key, value} pairs instead of a map that would drop entries.
+        /// </summary>
+        [Test]
+        public void FormatTopLevel_DictionaryWithComplexKeys_KeepsEveryEntry()
+        {
+            var state = new VariableState();
+            var byStruct = new Dictionary<CliTestKey, int> { { new CliTestKey { Id = 1 }, 10 }, { new CliTestKey { Id = 2 }, 20 } };
+            var pairs = (List<object>)NgoCliQueries.FormatTopLevel(byStruct, state, null);
+            Assert.AreEqual(2, pairs.Count, "Each entry is kept.");
+            Assert.AreEqual(2, state.Count);
+            Assert.IsFalse(state.Truncated);
+            var firstPair = (Dictionary<string, object>)pairs[0];
+            Assert.AreEqual(1, ((Dictionary<string, object>)firstPair["key"])["Id"]);
+            Assert.AreEqual(10, firstPair["value"]);
+
+            var byId = (Dictionary<string, object>)NgoCliQueries.FormatTopLevel(new Dictionary<int, int> { { 1, 3 } }, new VariableState(), null);
+            Assert.AreEqual(3, byId["1"], "Simple keys still make a map.");
         }
 
         /// <summary>
