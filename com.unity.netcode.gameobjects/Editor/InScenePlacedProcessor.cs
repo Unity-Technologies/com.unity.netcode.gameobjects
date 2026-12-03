@@ -159,15 +159,22 @@ namespace Unity.Netcode.GameObjects.Editor
         }
 
         /// <summary>
-        /// OnValidate records the id as a prefab override only for objects it marks in-scene placed, which needs the
-        /// scene in the build list; without the override, the saved instance would still read the prefab's id.
+        /// OnValidate records the id as a prefab override, and the source prefab's id, only for objects it marks
+        /// in-scene placed, which needs the scene in the build list. Without the override, the saved instance would
+        /// still read the prefab's id. Without the source id, a session with scene management off would send the new
+        /// scene id, which clients can't find among the registered prefabs.
         /// </summary>
         private static void RecordInstanceId(NetworkObject networkObject)
         {
-            if (PrefabUtility.IsPartOfPrefabInstance(networkObject))
+            if (!PrefabUtility.IsPartOfPrefabInstance(networkObject))
             {
-                PrefabUtility.RecordPrefabInstancePropertyModifications(networkObject);
+                return;
             }
+            if (networkObject.InScenePlacedSourceGlobalObjectIdHash == 0)
+            {
+                networkObject.InScenePlacedSourceGlobalObjectIdHash = SourcePrefabId(networkObject);
+            }
+            PrefabUtility.RecordPrefabInstancePropertyModifications(networkObject);
         }
 
         private static bool HasObjectsNeedingIds(Scene scene)

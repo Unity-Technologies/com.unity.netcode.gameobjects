@@ -190,19 +190,47 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
         /// <summary>The marker that ends a nested collection cut at <see cref="MaxElementsShown"/>.</summary>
         internal static string MoreMarker(int hidden) => $"(+{hidden} more)";
 
-        private static Dictionary<string, object> FormatDictionary(IDictionary dictionary, int depth, NetworkManager manager, out int total)
+        /// <summary>
+        /// A dictionary whose keys are simple values (numbers, strings, enums) becomes a map keyed by their text.
+        /// Other keys, such as references or structs, can share the same text, so that dictionary becomes a list of
+        /// {key, value} pairs instead, with each key formatted like a value.
+        /// </summary>
+        private static object FormatDictionary(IDictionary dictionary, int depth, NetworkManager manager, out int total)
         {
-            var result = new Dictionary<string, object>();
+            var shown = new List<DictionaryEntry>();
+            var map = new Dictionary<string, object>();
+            var keysAreText = true;
             total = 0;
             foreach (DictionaryEntry entry in dictionary)
             {
                 if (total < MaxElementsShown)
                 {
-                    result[Convert.ToString(entry.Key, CultureInfo.InvariantCulture)] = depth <= k_MaxValueDepth ? FormatValue(entry.Value, depth, manager) : entry.Value?.ToString();
+                    var value = FormatEntryPart(entry.Value, depth, manager);
+                    shown.Add(new DictionaryEntry(entry.Key, value));
+                    keysAreText = keysAreText && IsTextKey(entry.Key) && map.TryAdd(Convert.ToString(entry.Key, CultureInfo.InvariantCulture), value);
                 }
                 total++;
             }
-            return result;
+            if (keysAreText)
+            {
+                return map;
+            }
+            var pairs = new List<object>(shown.Count);
+            foreach (var entry in shown)
+            {
+                pairs.Add(new Dictionary<string, object> { ["key"] = FormatEntryPart(entry.Key, depth, manager), ["value"] = entry.Value });
+            }
+            return pairs;
+        }
+
+        private static object FormatEntryPart(object value, int depth, NetworkManager manager)
+        {
+            return depth <= k_MaxValueDepth ? FormatValue(value, depth, manager) : value?.ToString();
+        }
+
+        private static bool IsTextKey(object key)
+        {
+            return key is Enum || key is decimal || key.GetType().IsPrimitive || IsScalar(key);
         }
 
         private static List<object> FormatList(IEnumerable collection, int depth, NetworkManager manager, out int total)
@@ -278,12 +306,19 @@ namespace Unity.Netcode.GameObjects.Editor.Cli
             // Nested collections have no Count of their own, so a cut one ends with a marker saying how much is hidden.
             if (value is IDictionary dictionary)
             {
-                var map = FormatDictionary(dictionary, depth + 1, manager, out var total);
+                var formatted = FormatDictionary(dictionary, depth + 1, manager, out var total);
                 if (total > MaxElementsShown)
                 {
-                    map[MoreMarker(total - MaxElementsShown)] = null;
+                    if (formatted is Dictionary<string, object> map)
+                    {
+                        map[MoreMarker(total - MaxElementsShown)] = null;
+                    }
+                    else
+                    {
+                        ((List<object>)formatted).Add(MoreMarker(total - MaxElementsShown));
+                    }
                 }
-                return map;
+                return formatted;
             }
             if (value is IEnumerable enumerable)
             {
