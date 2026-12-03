@@ -236,7 +236,16 @@ namespace Unity.Netcode.GameObjects.Timing
         /// </summary>
         /// <param name="deltaTimeSec">The amount of time to advance. The delta time which passed since Advance was last called.</param>
         /// <returns>True if a hard reset of the time system occurred due to large time offset differences. False if normal time advancement occurred</returns>
+        /// <remarks>
+        /// A hard reset only moves time forward. When a sync puts the desired time more than <see cref="HardResetThresholdSec"/>
+        /// behind, time slows down by <see cref="AdjustmentRatio"/> instead.
+        /// </remarks>
         public bool Advance(double deltaTimeSec)
+        {
+            return Advance(deltaTimeSec, false);
+        }
+
+        private bool Advance(double deltaTimeSec, bool allowBackwardReset)
         {
             m_PreviousTimeSec = m_TimeSec;
             m_TimeSec += deltaTimeSec;
@@ -247,15 +256,26 @@ namespace Unity.Netcode.GameObjects.Timing
                 TickLatency = (int)Mathf.Max(2.0f, Mathf.Round(m_TickLatencyAverage));
             }
 
-            if (Math.Abs(m_DesiredLocalTimeOffset - m_CurrentLocalTimeOffset) > HardResetThresholdSec || Math.Abs(m_DesiredServerTimeOffset - m_CurrentServerTimeOffset) > HardResetThresholdSec)
+            var localStep = m_DesiredLocalTimeOffset - m_CurrentLocalTimeOffset;
+            var serverStep = m_DesiredServerTimeOffset - m_CurrentServerTimeOffset;
+            if (!allowBackwardReset)
             {
-                m_TimeSec += m_DesiredServerTimeOffset;
+                // A sync that arrives late (a resend, or one read after a long frame) makes the server look further behind
+                // than it is, so only a forward gap hard-resets.
+                localStep = Math.Max(localStep, 0.0);
+                serverStep = Math.Max(serverStep, 0.0);
+            }
 
-                m_DesiredLocalTimeOffset -= m_DesiredServerTimeOffset;
-                m_CurrentLocalTimeOffset = m_DesiredLocalTimeOffset;
+            if (Math.Abs(localStep) > HardResetThresholdSec || Math.Abs(serverStep) > HardResetThresholdSec)
+            {
+                var serverOffset = m_CurrentServerTimeOffset + serverStep;
+                m_TimeSec += serverOffset;
 
-                m_DesiredServerTimeOffset = 0;
+                m_CurrentLocalTimeOffset += localStep - serverOffset;
+                m_DesiredLocalTimeOffset -= serverOffset;
+
                 m_CurrentServerTimeOffset = 0;
+                m_DesiredServerTimeOffset -= serverOffset;
 
                 return true;
             }
@@ -279,7 +299,7 @@ namespace Unity.Netcode.GameObjects.Timing
         public void Reset(double serverTimeSec, double rttSec)
         {
             Sync(serverTimeSec, rttSec);
-            Advance(0);
+            Advance(0, true);
         }
         internal int SyncCount;
         /// <summary>
