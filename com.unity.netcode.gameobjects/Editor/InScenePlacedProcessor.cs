@@ -83,6 +83,196 @@ namespace Unity.Netcode.GameObjects.Editor
     }
 
     /// <summary>
+    /// Gives in-scene placed <see cref="NetworkObject"/>s the scene id they missed, when their scene is saved.
+    /// </summary>
+    /// <remarks>
+    /// NetworkObject.OnValidate can only generate the GlobalObjectIdHash once the scene has an asset path, and a
+    /// later revalidation of a scene object doesn't mark the scene dirty. So a NetworkObject added to a new scene (by
+    /// an editor script, for instance) and saved with it keeps the id it had before: 0 for a plain NetworkObject,
+    /// the prefab asset's id for a prefab instance. The saved file then holds an object that never spawns, or
+    /// several instances that share one id. After each save, this regenerates those ids and saves the scene again;
+    /// for a save as copy, it repairs the copy, since the scene in memory isn't the one that was written.
+    /// </remarks>
+    [InitializeOnLoad]
+    internal static class InSceneNetworkObjectIdRepair
+    {
+        private static bool s_Saving;
+
+        /// <summary>The path each scene is being saved to, when it has objects that need an id.</summary>
+        private static readonly System.Collections.Generic.Dictionary<Scene, string> s_PendingSaves = new System.Collections.Generic.Dictionary<Scene, string>();
+
+        static InSceneNetworkObjectIdRepair()
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.sceneSaving += OnSceneSaving;
+            UnityEditor.SceneManagement.EditorSceneManager.sceneSaved += OnSceneSaved;
+        }
+
+        /// <summary>
+        /// True when an in-scene NetworkObject has no scene id of its own: 0, or for a prefab instance the id of the
+        /// prefab asset it was instantiated from.
+        /// </summary>
+        internal static bool NeedsSceneId(NetworkObject networkObject)
+        {
+            return networkObject.GlobalObjectIdHash == 0
+                || (networkObject.GlobalObjectIdHash == SourcePrefabId(networkObject) && !IsEditedPrefab(networkObject));
+        }
+
+        /// <summary>The GlobalObjectIdHash of the prefab asset a prefab instance comes from; 0 for other objects.</summary>
+        internal static uint SourcePrefabId(NetworkObject networkObject)
+        {
+            if (!PrefabUtility.IsPartOfPrefabInstance(networkObject))
+            {
+                return 0;
+            }
+            var source = PrefabUtility.GetCorrespondingObjectFromSource(networkObject);
+            return source != null ? source.GlobalObjectIdHash : 0;
+        }
+
+        /// <summary>A prefab open in prefab mode deliberately carries its asset's id.</summary>
+        private static bool IsEditedPrefab(NetworkObject networkObject)
+        {
+            return UnityEditor.SceneManagement.PrefabStageUtility.GetPrefabStage(networkObject.gameObject) != null;
+        }
+
+        /// <summary>Regenerates the id of each NetworkObject in the scene that has none of its own; returns how many now have one.</summary>
+        internal static int Repair(Scene scene)
+        {
+            var repaired = 0;
+            if (!scene.IsValid() || !scene.isLoaded || string.IsNullOrEmpty(scene.path))
+            {
+                return repaired;
+            }
+            foreach (var networkObject in FindObjects.FromSceneByType<NetworkObject>(scene, true))
+            {
+                if (!NeedsSceneId(networkObject))
+                {
+                    continue;
+                }
+                networkObject.OnValidate();
+                RecordInstanceId(networkObject);
+                if (!NeedsSceneId(networkObject))
+                {
+                    repaired++;
+                }
+            }
+            return repaired;
+        }
+
+        /// <summary>
+        /// OnValidate records the id as a prefab override, and the source prefab's id, only for objects it marks
+        /// in-scene placed, which needs the scene in the build list. Without the override, the saved instance would
+        /// still read the prefab's id. Without the source id, a session with scene management off would send the new
+        /// scene id, which clients can't find among the registered prefabs.
+        /// </summary>
+        private static void RecordInstanceId(NetworkObject networkObject)
+        {
+            if (!PrefabUtility.IsPartOfPrefabInstance(networkObject))
+            {
+                return;
+            }
+            if (networkObject.InScenePlacedSourceGlobalObjectIdHash == 0)
+            {
+                networkObject.InScenePlacedSourceGlobalObjectIdHash = SourcePrefabId(networkObject);
+            }
+            PrefabUtility.RecordPrefabInstancePropertyModifications(networkObject);
+        }
+
+        private static bool HasObjectsNeedingIds(Scene scene)
+        {
+            foreach (var networkObject in FindObjects.FromSceneByType<NetworkObject>(scene, true))
+            {
+                if (NeedsSceneId(networkObject))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static void OnSceneSaving(Scene scene, string path)
+        {
+            if (s_Saving || EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                return;
+            }
+            if (HasObjectsNeedingIds(scene))
+            {
+                s_PendingSaves[scene] = path;
+            }
+            else
+            {
+                s_PendingSaves.Remove(scene);
+            }
+        }
+
+        private static void OnSceneSaved(Scene scene)
+        {
+            if (s_Saving || EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                return;
+            }
+            if (!s_PendingSaves.TryGetValue(scene, out var savedTo))
+            {
+                return;
+            }
+            s_PendingSaves.Remove(scene);
+            s_Saving = true;
+            try
+            {
+                if (!string.IsNullOrEmpty(savedTo) && !PathsMatch(savedTo, scene.path))
+                {
+                    RepairCopy(savedTo);
+                }
+                else if (Repair(scene) > 0)
+                {
+                    UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+                    UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+                }
+            }
+            finally
+            {
+                s_Saving = false;
+            }
+        }
+
+        private static bool PathsMatch(string a, string b)
+        {
+            return string.Equals(a?.Replace('\\', '/'), b?.Replace('\\', '/'), System.StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// A save as copy wrote the scene to <paramref name="path"/> while the scene in memory kept its own path (or
+        /// none). Loading the copy gives its objects their ids in memory only, so open it, record the ids, and save it.
+        /// If a scene at that path is already open, its contents in memory are not what was just written, and saving
+        /// it would overwrite the copy; leave the file alone and say how to fix it.
+        /// </summary>
+        private static void RepairCopy(string path)
+        {
+            var loaded = SceneManager.GetSceneByPath(path);
+            if (loaded.IsValid() && loaded.isLoaded)
+            {
+                Debug.LogWarning($"[Netcode] Didn't give the {nameof(NetworkObject)}s in the copy at {path} their network ids, because a scene at that path is open. Close it, reopen {path}, mark it dirty and save it.");
+                return;
+            }
+            var copy = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Additive);
+            try
+            {
+                foreach (var networkObject in FindObjects.FromSceneByType<NetworkObject>(copy, true))
+                {
+                    networkObject.OnValidate();
+                    RecordInstanceId(networkObject);
+                }
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(copy);
+                UnityEditor.SceneManagement.EditorSceneManager.SaveScene(copy);
+            }
+            finally
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.CloseScene(copy, true);
+            }
+        }
+    }
+
+    /// <summary>
     /// An <see cref="AssetPostprocessor"/> that sets the <see cref="NetworkObject.InScenePlaced"/> property to false for all <see cref="NetworkObject"/>s in prefabs.
     /// Ensures that InScenePlaced is always false for all prefab objects.
     /// This is important because when a prefab is instantiated in the scene, it should be treated as a dynamically spawned object.
