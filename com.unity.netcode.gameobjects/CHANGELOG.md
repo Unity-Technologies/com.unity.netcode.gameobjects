@@ -10,15 +10,34 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Added
 
+
+### Changed
+
+
+### Deprecated
+
+
+### Removed
+
+
+### Fixed
+
+
+### Security
+
+
+### Obsolete
+
+
+## [3.3.0] - 2026-12-06
+
+### Added
+
 - ILPP diagnostic errors should now be clickable in the editor to go to the source of the issue. (#4250)
 
 ### Changed
 
 - The `netcode.gameobjects` CLI command parameters are now kebab-case, matching the `com.unity.pipeline` convention, for example `--dry-run`, `--client-id`, `--min-clients` and `--delay-ms`. The old snake_case names are refused. Command names and result fields are unchanged. The commands now require `com.unity.pipeline` 1.0.0 or later, which refuses unknown parameter names instead of ignoring them. (#4256)
-
-### Deprecated
-
-### Removed
 
 ### Fixed
 
@@ -29,10 +48,6 @@ Additional documentation and release notes are available at [Multiplayer Documen
 - Ensured a useful and human readable error is logged when a NetworkVariable is trying to serialize a private or protected type. (#4239)
 - Issue where `NetworkAnimator` logged an error for a trigger-conditioned transition into an Exit node, and a client that joined during that transition, or during one into a sub-state machine, did not synchronize with it. Transitions that pass through Exit, Entry or sub-state machine nodes now resolve to the state they reach, and a late-joining client cross-fades from the matching originating state when several states transition into the same destination. (#4238)
 - Ensured all callbacks are wrapped with exception handling to avoid silent errors. (#4161)
-
-### Security
-
-### Obsolete
 
 ## [3.2.1] - 2026-11-05
 
