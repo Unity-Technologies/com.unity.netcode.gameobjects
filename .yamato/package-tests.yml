@@ -39,6 +39,7 @@ package_test_-_ngo_{{ platform.name }}_{{ editor }}:
     XRAY_PROFILE: "gold ./pvpExceptions.json rme"
     UNITY_EXT_LOGGING: 1
   commands:
+    - {{ unity_downloader_upgrade }}
     - unity-downloader-cli --fast --wait -u {{ editor }} -c Editor --arch {{ platform.architecture }}
 
     # Validate PVP checks for package.

@@ -270,3 +270,8 @@ num_test_retries: 1
 # Number of seconds before a single test times out
 # Passed into --timeout
 test_timeout: 1800
+
+
+# UNITY DOWNLOADER CONFIGURATION------------------------------------------------------------------------
+# Images ship unity-downloader-cli older than 3.6.3, which fails to parse releases without an x64 macOS Editor (7000.0+)
+unity_downloader_upgrade: pip install --upgrade unity-downloader-cli --index-url https://artifactory-slo.bf.unity3d.com/artifactory/api/pypi/pypi/simple
