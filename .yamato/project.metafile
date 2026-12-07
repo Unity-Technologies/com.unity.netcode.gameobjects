@@ -90,13 +90,14 @@ test_platforms:
         # iOS modern builds are ARM64-only, thus no testing with armv7
         - name: ios-arm64
           type: Unity::VM::osx
-          image: package-ci/macos-13:v4
+          image: package-ci/macos-13-arm64:v4
           flavor: m1.mac
           larger_flavor: m1.mac
           standalone: IOS
           base: mac
-          architecture: x64 # package-ci/macos-13:v4 without a model is an Intel VM
+          architecture: arm64 # trunk no longer ships an x64 macOS Editor
           target_architecture: arm64
+          model: M1
     mobile_test:
         - name: android
           type: Unity::mobile::shield
@@ -208,9 +209,10 @@ validation_editors:
         - trunk
     all:
         - 6000.7
-        - d10b18af948ab4eec1d5a72341d5243157a0dd72
+        - "7000.0"
+        - 4ee5c31eb0545596799d94011170b7b1d1a3aab1
         - trunk
-    pinnedTrunk:  d10b18af948ab4eec1d5a72341d5243157a0dd72
+    pinnedTrunk:  4ee5c31eb0545596799d94011170b7b1d1a3aab1
 
 
 # Scripting backends used by Standalone RunTimeTests---------------------------------------------------
@@ -227,12 +229,14 @@ mono_editors:
 # Editors whose desktop players support CoreCLR (experimental in 6000.7)
 coreclr_editors:
   - 6000.7
-  - d10b18af948ab4eec1d5a72341d5243157a0dd72
+  - "7000.0"
+  - 4ee5c31eb0545596799d94011170b7b1d1a3aab1
   - trunk
 
 # Editors that themselves run on CoreCLR instead of Mono, so editor and in-editor playmode tests run on CoreCLR
 coreclr_runtime_editors:
-  - d10b18af948ab4eec1d5a72341d5243157a0dd72
+  - "7000.0"
+  - 4ee5c31eb0545596799d94011170b7b1d1a3aab1
   - trunk
 
 
