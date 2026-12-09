@@ -204,15 +204,15 @@ validation_editors:
     default:
         - 6000.7
     minimal:
-        - 6000.7
+        - 6000.7.0b8
     latest:
         - trunk
     all:
         - 6000.7
-        - "7000.0"
-        - 4ee5c31eb0545596799d94011170b7b1d1a3aab1
+        - 7000.0
+        - 60940105261589b7f2a75cb851d7b8b19f27864f
         - trunk
-    pinnedTrunk:  4ee5c31eb0545596799d94011170b7b1d1a3aab1
+    pinnedTrunk:  60940105261589b7f2a75cb851d7b8b19f27864f
 
 
 # Scripting backends used by Standalone RunTimeTests---------------------------------------------------
@@ -229,14 +229,14 @@ mono_editors:
 # Editors whose desktop players support CoreCLR (experimental in 6000.7)
 coreclr_editors:
   - 6000.7
-  - "7000.0"
-  - 4ee5c31eb0545596799d94011170b7b1d1a3aab1
+  - 7000.0
+  - 60940105261589b7f2a75cb851d7b8b19f27864f
   - trunk
 
 # Editors that themselves run on CoreCLR instead of Mono, so editor and in-editor playmode tests run on CoreCLR
 coreclr_runtime_editors:
-  - "7000.0"
-  - 4ee5c31eb0545596799d94011170b7b1d1a3aab1
+  - 7000.0
+  - 60940105261589b7f2a75cb851d7b8b19f27864f
   - trunk
 
 
