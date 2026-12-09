@@ -182,11 +182,10 @@ validation_editors:
     minimal:
         - 6000.0
     latest:
-        - 6000.6
+        - 6000.3
     all:
         - 6000.0
         - 6000.3
-        - 6000.6
     standards:
         - 6000.0.72f1
 
