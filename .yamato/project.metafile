@@ -90,13 +90,14 @@ test_platforms:
         # iOS modern builds are ARM64-only, thus no testing with armv7
         - name: ios-arm64
           type: Unity::VM::osx
-          image: package-ci/macos-13:v4
+          image: package-ci/macos-13-arm64:v4
           flavor: m1.mac
           larger_flavor: m1.mac
           standalone: IOS
           base: mac
-          architecture: x64 # package-ci/macos-13:v4 without a model is an Intel VM
+          architecture: arm64 # trunk no longer ships an x64 macOS Editor
           target_architecture: arm64
+          model: M1
     mobile_test:
         - name: android
           type: Unity::mobile::shield
@@ -203,14 +204,15 @@ validation_editors:
     default:
         - 6000.7
     minimal:
-        - 6000.7
+        - 6000.7.0b8
     latest:
         - trunk
     all:
         - 6000.7
-        - d10b18af948ab4eec1d5a72341d5243157a0dd72
+        - 7000.0
+        - 60940105261589b7f2a75cb851d7b8b19f27864f
         - trunk
-    pinnedTrunk:  d10b18af948ab4eec1d5a72341d5243157a0dd72
+    pinnedTrunk:  60940105261589b7f2a75cb851d7b8b19f27864f
 
 
 # Scripting backends used by Standalone RunTimeTests---------------------------------------------------
@@ -227,12 +229,14 @@ mono_editors:
 # Editors whose desktop players support CoreCLR (experimental in 6000.7)
 coreclr_editors:
   - 6000.7
-  - d10b18af948ab4eec1d5a72341d5243157a0dd72
+  - 7000.0
+  - 60940105261589b7f2a75cb851d7b8b19f27864f
   - trunk
 
 # Editors that themselves run on CoreCLR instead of Mono, so editor and in-editor playmode tests run on CoreCLR
 coreclr_runtime_editors:
-  - d10b18af948ab4eec1d5a72341d5243157a0dd72
+  - 7000.0
+  - 60940105261589b7f2a75cb851d7b8b19f27864f
   - trunk
 
 
@@ -266,3 +270,8 @@ num_test_retries: 1
 # Number of seconds before a single test times out
 # Passed into --timeout
 test_timeout: 1800
+
+# UNITY DOWNLOADER CONFIGURATION------------------------------------------------------------------------
+# The ubuntu image ships unity-downloader-cli 3.6.0, which fails to parse releases without an x64 macOS Editor (7000.0+)
+# Win and mac images ship 3.6.1, which works; upgrading there breaks it (pip resolves to Python 3.15, unsupported by its pydantic pin)
+unity_downloader_upgrade: pip install --upgrade --ignore-installed unity-downloader-cli --index-url https://artifactory-slo.bf.unity3d.com/artifactory/api/pypi/pypi/simple
