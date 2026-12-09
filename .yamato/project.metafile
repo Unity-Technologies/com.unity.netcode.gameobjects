@@ -181,6 +181,7 @@ validation_editors:
         - 6000.3
     minimal:
         - 6000.0
+    # May equal default when the newest supported editor is the default one
     latest:
         - 6000.3
     all:
