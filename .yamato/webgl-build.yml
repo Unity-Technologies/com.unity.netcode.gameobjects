@@ -37,7 +37,6 @@ webgl_build_{{ project.name }}_{{ platform.name }}_{{ editor }}:
     model: {{ platform.model }} # This is set only in platforms where we want non-default model to use (more information in project.metafile)
 {% endif %}
   commands:
-    - {{ unity_downloader_upgrade }}
     - unity-downloader-cli --fast --wait -u {{ editor }} -c Editor -c webgl -c il2cpp --arch {{ platform.architecture }} # Downloading the editor with additional webgl and il2cpp components
 
     # The following step builds the player with defined options such as:
