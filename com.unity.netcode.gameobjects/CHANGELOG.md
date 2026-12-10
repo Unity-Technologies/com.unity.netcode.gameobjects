@@ -10,6 +10,8 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Added
 
+- `netcode.gameobjects get_object` returns each NetworkBehaviour's `NetworkVariable` and `NetworkList` values as the peer sees them, and the child path of nested behaviours. `--behaviour` limits the values to one behaviour type, and `--variables false` gives the previous short form. (#4258)
+- `netcode.gameobjects audit` checks in-scene NetworkObjects for a missing network id (`GlobalObjectIdHash` 0, or a prefab instance still carrying its prefab's id), and takes `--scope scenes` to run only that check. (#4258)
 - ILPP diagnostic errors should now be clickable in the editor to go to the source of the issue. (#4250)
 
 ### Changed
@@ -22,6 +24,8 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Fixed
 
+- Fixed the Multiplayer Tools RPC received metric reporting 0 bytes for RPCs without parameters. It now reports the received message size, matching the RPC sent metric. (#4257)
+- Issue where a `NetworkObject` added to a scene before the scene was first saved, for example by an editor script, was saved without an id of its own: a `GlobalObjectIdHash` of 0, so it never spawned, or for a prefab instance the prefab's id, shared by every instance. Saving the scene, or saving it as a copy, now assigns the missing ids and saves it again. (#4258)
 - Fixed issue where a `NetworkTransform` component placed on the child of the `NetworkObject` component failed to render the inspector. (#4261)
 - Issue where every `NetworkObject` that started before a session logged a "Did not register because there is no session in progress!" warning when `NetworkManager.LogLevel` was `Developer`. Only `GhostObject` instances log it now. (#4245)
 - Fixed a NullReferenceException that would be thrown if a MonoBehaviour derived from NetworkManager defines it's own Awake or OnEnable. (#4244)
