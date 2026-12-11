@@ -17,6 +17,12 @@ import re
 import subprocess
 import sys
 
+from editor_version import (
+    MIN_CORECLR_EDITOR_VERSION,
+    UNITY_7_EDITOR_VERSION,
+    parse_major_minor,
+    parse_resolved_release,
+)
 from package_parsing import parse_package_names
 
 ENV_SCRIPTING_BACKEND = "SCRIPTING_BACKEND_(IL2CPP_MONO_CORECLR)"
@@ -28,10 +34,17 @@ ENV_LOCAL_TESTED_PACKAGES_NAMES = "LOCAL_TESTED_PACKAGES_NAMES"
 ALLOWED_SCRIPTING_BACKENDS = {"il2cpp", "mono", "coreclr"}
 ALLOWED_PLATFORMS = {"win64", "mac", "android"}
 
+# The unity-downloader-cli console script isn't reliably on PATH after pip's user-site install, so the CLI is
+# run as a module through the interpreter (its distribution's import package is `unitydownloader`) instead.
+DOWNLOADER_MODULE = "unitydownloader"
+
 CORECLR_BACKEND = "coreclr"
-# coreclr is only a supported scripting backend from this editor onward; older editors must use il2cpp/mono.
-MIN_CORECLR_EDITOR_VERSION = (6000, 6)
-MIN_CORECLR_EDITOR_VERSION_DISPLAY = "6000.6"
+MIN_CORECLR_EDITOR_VERSION_DISPLAY = "6000.7"
+
+MONO_BACKEND = "mono"
+# mono is removed from this editor onward (Unity 7.0); older editors keep it. 6000.7 is the last of the 6000 line.
+MONO_REMOVED_EDITOR_VERSION = UNITY_7_EDITOR_VERSION
+MONO_REMOVED_EDITOR_VERSION_DISPLAY = "7000.0"
 
 BUILD_MACHINE_WINDOWS = "windows"
 ALLOWED_BUILD_MACHINE_OS = {BUILD_MACHINE_WINDOWS}
@@ -42,20 +55,26 @@ INVALID_COMBINATIONS = [
         "android",
         "mono",
         "Android platform with mono is not supported. "
-        "Mobile builds require the il2cpp or coreclr scripting backend.",
+        "Mobile builds require the il2cpp scripting backend.",
+    ),
+    (
+        "android",
+        "coreclr",
+        "Android platform with coreclr is not supported. "
+        "CoreCLR is desktop-only; Android builds must use il2cpp.",
     ),
 ]
 
 # Combinations that depend on which OS the build agent runs. il2cpp produces a native player, so a Windows
 # IL2CPP player needs a Windows agent; a mac il2cpp player cannot be produced on the Windows agent (macOS
-# agents are a planned follow-up).
+# agents are a planned follow-up). mono and coreclr are managed backends and cross-build mac on Windows.
 INVALID_COMBINATIONS_BY_BUILD_MACHINE = {
     BUILD_MACHINE_WINDOWS: [
         (
             "mac",
             "il2cpp",
             "Mac il2cpp players cannot be built on a Windows agent. "
-            "Use mono to cross-build mac on Windows.",
+            "Use mono or coreclr to cross-build mac on Windows.",
         ),
     ],
 }
@@ -82,46 +101,50 @@ def validate_core_variables():
     return errors
 
 
-def parse_major_minor(version):
-    """Parses the leading MAJOR.MINOR of a Unity version string (e.g. '6000.6.0a7' -> (6000, 6)).
-    Returns None when the two leading numeric components cannot be determined."""
-    parts = version.split(".")
-    if len(parts) < 2:
+# Unity build qualifiers order alpha < beta < final. An absent qualifier sorts before all of them, so a bare
+# MAJOR.MINOR[.PATCH] floor (e.g. "6000.7.0") is satisfied by any qualifier of that patch.
+QUALIFIER_RANKS = {"a": 0, "b": 1, "f": 2}
+UNQUALIFIED_RANK = -1
+
+
+def parse_full_version(version):
+    """Parses a Unity version into a comparable tuple (major, minor, patch, qualifier_rank, build), padding
+    missing numeric components with 0 (e.g. '6000.5.0a5' -> (6000, 5, 0, 0, 5), '6000.6' -> (6000, 6, 0, -1, 0)).
+    The qualifier orders alpha < beta < final, with an absent qualifier sorting first. Returns None when the
+    string is not version-shaped (no leading numeric major), so the caller can fall back to best-effort
+    warn-and-pass. Raises ValueError when the string is a numeric Unity version carrying an unrecognized
+    qualifier (p, c, rc, ...): that is a real editor whose order we can't determine, so the caller should refuse
+    rather than silently accept a possibly-wrong editor."""
+    parts = str(version).strip().split(".")
+    if not parts or not re.match(r"\d+", parts[0].strip()):
         return None
 
     numbers = []
     for part in parts[:2]:
         match = re.match(r"\d+", part.strip())
         if not match:
-            return None
-        numbers.append(int(match.group()))
-    return tuple(numbers)
-
-
-def parse_version_tuple(version):
-    """Extracts the leading numeric MAJOR[.MINOR[.PATCH]] of a Unity version string as a tuple, padding
-    missing trailing components with 0 (e.g. '6000.5.0a5' -> (6000, 5, 0), '6000.6' -> (6000, 6, 0)).
-    Returns None when no leading major number is present."""
-    numbers = []
-    for part in str(version).strip().split(".")[:3]:
-        match = re.match(r"\d+", part.strip())
-        if not match:
             break
         numbers.append(int(match.group()))
-
-    if not numbers:
-        return None
-
-    while len(numbers) < 3:
+    while len(numbers) < 2:
         numbers.append(0)
-    return tuple(numbers)
+    major, minor = numbers[0], numbers[1]
 
+    patch, qualifier_rank, build = 0, UNQUALIFIED_RANK, 0
+    if len(parts) >= 3:
+        match = re.match(r"^(\d+)(?:([A-Za-z]+)(\d+))?$", parts[2].strip())
+        if not match:
+            return None
+        patch = int(match.group(1))
+        if match.group(2) is not None:
+            qualifier_rank = QUALIFIER_RANKS.get(match.group(2).lower())
+            if qualifier_rank is None:
+                raise ValueError(
+                    f"unrecognized editor qualifier '{match.group(2)}' in version '{version}'; "
+                    f"expected one of {sorted(QUALIFIER_RANKS)}"
+                )
+            build = int(match.group(3))
 
-def parse_resolved_release(downloader_output):
-    """Parses the editor version unity-downloader-cli reports it resolved to, from its combined output
-    (e.g. 'Grabbing unity release 6000.5.0a5 which is revision: ...'). Returns None when not present."""
-    match = re.search(r"Grabbing unity release (\S+)", downloader_output)
-    return match.group(1) if match else None
+    return (major, minor, patch, qualifier_rank, build)
 
 
 def validate_min_supported_editor(unity_version, downloader_output, min_supported_editor):
@@ -136,8 +159,16 @@ def validate_min_supported_editor(unity_version, downloader_output, min_supporte
         )
         return []
 
-    resolved_parsed = parse_version_tuple(resolved)
-    min_parsed = parse_version_tuple(min_supported_editor)
+    try:
+        resolved_parsed = parse_full_version(resolved)
+        min_parsed = parse_full_version(min_supported_editor)
+    except ValueError as error:
+        return [
+            f"ERROR: cannot compare resolved editor '{resolved}' (from {ENV_UNITY_VERSION} '{unity_version}') "
+            f"against the sample's minimum supported editor '{min_supported_editor}': {error}. Refusing to build "
+            f"to avoid using an unexpected editor."
+        ]
+
     if resolved_parsed is None or min_parsed is None:
         print(
             f"WARNING: could not compare resolved editor '{resolved}' against minimum supported "
@@ -169,8 +200,23 @@ def coreclr_editor_error(editor_major_minor, editor_display):
     return []
 
 
+def mono_editor_error(editor_major_minor, editor_display):
+    """Returns an error when the mono backend is selected but the given editor MAJOR.MINOR is at or past the
+    removal version. `editor_major_minor` is a (major, minor) tuple, or None to skip (undeterminable version)."""
+    scripting_backend = os.environ.get(ENV_SCRIPTING_BACKEND, "").strip().lower()
+    if scripting_backend != MONO_BACKEND or editor_major_minor is None:
+        return []
+
+    if editor_major_minor >= MONO_REMOVED_EDITOR_VERSION:
+        return [
+            f"ERROR: mono scripting backend was removed in Unity 7.0 "
+            f"({MONO_REMOVED_EDITOR_VERSION_DISPLAY}); use coreclr or il2cpp, but the editor is '{editor_display}'."
+        ]
+    return []
+
+
 def validate_coreclr_editor_version():
-    """coreclr is only supported from editor 6000.6 onward. Checked here against the *requested* UNITY_VERSION
+    """coreclr is only supported from editor 6000.7 onward. Checked here against the *requested* UNITY_VERSION
     when it is a concrete MAJOR.MINOR; branch-style values (e.g. "trunk", "6000.6/staging") can't be judged from
     the env text, so they are deferred to the resolved-editor check in validate_unity_version. Skipped when
     UNITY_VERSION is absent."""
@@ -188,6 +234,27 @@ def validate_coreclr_editor_version():
         return []
 
     return coreclr_editor_error(parsed, unity_version)
+
+
+def validate_mono_editor_version():
+    """mono is removed from editor 7000.0 (Unity 7.0) onward. Checked here against the *requested* UNITY_VERSION
+    when it is a concrete MAJOR.MINOR; branch-style values (e.g. "trunk", "7000.0/staging") can't be judged from
+    the env text, so they are deferred to the resolved-editor check in validate_unity_version. Skipped when
+    UNITY_VERSION is absent."""
+    scripting_backend = os.environ.get(ENV_SCRIPTING_BACKEND, "").strip().lower()
+    if scripting_backend != MONO_BACKEND:
+        return []
+
+    unity_version = os.environ.get(ENV_UNITY_VERSION, "").strip()
+    if not unity_version:
+        return []
+
+    parsed = parse_major_minor(unity_version)
+    if parsed is None:
+        # Branch-style version: the resolved-editor mono check in validate_unity_version handles it.
+        return []
+
+    return mono_editor_error(parsed, unity_version)
 
 
 def validate_combinations(build_machine_os):
@@ -228,24 +295,27 @@ def validate_unity_version(min_supported_editor=None):
     if not unity_version:
         return [f"ERROR: Missing required environment variable: {ENV_UNITY_VERSION}"]
 
-    try:
-        # --fast resolves branch-style versions (e.g. "trunk", "6000.6/staging") against already-cached builds;
-        # --wait is required alongside it because --fast alone exits non-zero when nothing is cached yet (trunk
-        # builds expire), which would spuriously reject a valid branch. Mirrors the download invocation
-        # (--fast --wait). --skip-download still resolves and prints the revision without fetching the editor.
-        result = subprocess.run(
-            ["unity-downloader-cli", "--fast", "--wait", "-u", unity_version, "-c", "editor", "--skip-download"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            check=False,
-        )
-    except FileNotFoundError:
-        return [
-            "ERROR: unity-downloader-cli is not installed; "
-            f"cannot validate {ENV_UNITY_VERSION}. Install it before running this check."
-        ]
+    # --fast resolves branch-style versions (e.g. "trunk", "6000.6/staging") against already-cached builds;
+    # --wait is required alongside it because --fast alone exits non-zero when nothing is cached yet (trunk
+    # builds expire), which would spuriously reject a valid branch. Mirrors the download invocation
+    # (--fast --wait). --skip-download still resolves and prints the revision without fetching the editor.
+    result = subprocess.run(
+        [sys.executable, "-m", DOWNLOADER_MODULE, "--fast", "--wait", "-u", unity_version,
+         "-c", "editor", "--skip-download"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        check=False,
+    )
+
+    combined_output = result.stderr + result.stdout
+
     if result.returncode != 0:
+        if f"No module named {DOWNLOADER_MODULE}" in combined_output:
+            return [
+                "ERROR: unity-downloader-cli is not installed; "
+                f"cannot validate {ENV_UNITY_VERSION}. Install it before running this check."
+            ]
         errors.append(
             f"ERROR: unity-downloader-cli does not recognize {ENV_UNITY_VERSION} '{unity_version}'."
         )
@@ -258,13 +328,12 @@ def validate_unity_version(min_supported_editor=None):
             f"{ENV_UNITY_VERSION} '{unity_version}'."
         )
 
-    combined_output = result.stderr + result.stdout
-
     # coreclr floor against the RESOLVED editor, so branch-style versions (e.g. "trunk", "6000.6/staging") that
     # the raw env text can't reveal are still gated once the downloader resolves them.
     resolved_release = parse_resolved_release(combined_output)
     if resolved_release:
         errors.extend(coreclr_editor_error(parse_major_minor(resolved_release), resolved_release))
+        errors.extend(mono_editor_error(parse_major_minor(resolved_release), resolved_release))
 
     if min_supported_editor:
         errors.extend(
@@ -345,6 +414,7 @@ def main():
     errors.extend(validate_core_variables())
     errors.extend(validate_combinations(args.build_machine_os))
     errors.extend(validate_coreclr_editor_version())
+    errors.extend(validate_mono_editor_version())
 
     if args.sample_branch_repo_url:
         errors.extend(validate_sample_branch(args.sample_branch_repo_url))

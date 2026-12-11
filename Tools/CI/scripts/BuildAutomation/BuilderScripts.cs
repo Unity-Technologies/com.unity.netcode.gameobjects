@@ -119,7 +119,7 @@ public class BuilderScripts : MonoBehaviour
         Architecture = 1
     });
 
-#if UNITY_6000_6_OR_NEWER
+#if UNITY_6000_7_OR_NEWER
     // ScriptingImplementation.CoreCLR is marked [Obsolete] ("work in progress"), so suppress CS0618 to compile under warnings-as-errors.
 #pragma warning disable CS0618
     static ScriptingImplementation CoreClrBackend => ScriptingImplementation.CoreCLR;
@@ -136,28 +136,17 @@ public class BuilderScripts : MonoBehaviour
     });
 
     [MenuItem("Tools/Builder/Build Development Mac CoreCLR")]
-    static void BuildMacCoreClr() => BuildPlayer(new BuildConfig
+    static void BuildMacCoreClr()
     {
-        NamedBuildTarget = NamedBuildTarget.Standalone,
-        ScriptingBackend = CoreClrBackend,
-        BuildTarget = BuildTarget.StandaloneOSX,
-        GraphicsApis = new[] { GraphicsDeviceType.Metal },
-        OutputPath = "./build/macOS_CoreClr/PlaytestBuild.app"
-    });
-
-    [MenuItem("Tools/Builder/Build Development Android CoreCLR")]
-    static void BuildAndroidCoreClr()
-    {
-        // CoreCLR on Android is 64-bit only; ARMv7 (32-bit) is unsupported, so force ARM64.
-        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        // CoreCLR on macOS is Apple Silicon (Arm64) only; x64 is unsupported.
+        UnityEditor.OSXStandalone.UserBuildSettings.architecture = UnityEditor.Build.OSArchitecture.ARM64;
         BuildPlayer(new BuildConfig
         {
-            NamedBuildTarget = NamedBuildTarget.Android,
+            NamedBuildTarget = NamedBuildTarget.Standalone,
             ScriptingBackend = CoreClrBackend,
-            BuildTarget = BuildTarget.Android,
-            GraphicsApis = new[] { GraphicsDeviceType.Vulkan },
-            OutputPath = "./build/Android_CoreClr/PlaytestBuild.apk",
-            ApplicationId = "com.UnityTestRunner.UnityTestRunner"
+            BuildTarget = BuildTarget.StandaloneOSX,
+            GraphicsApis = new[] { GraphicsDeviceType.Metal },
+            OutputPath = "./build/macOS_CoreClr/PlaytestBuild.app"
         });
     }
 #endif
