@@ -17,7 +17,7 @@
     # 2. Run Phase: Executes runtime tests on actual mobile devices
   # The Run phase uses build job as dependency
   # Note: More of a Unity specific but test assemblies need to be included in the build phase command
-  # Note: All builds can be made on x64 machines since those are compatible with ARM64 target devices
+  # Note: Android builds run on x64 machines (compatible with ARM64 target devices); iOS builds run on ARM64 Macs because trunk has no x64 macOS Editor
 
 # PLATFORM SPECIFICS--------------------------------------------------------------------
   # iOS Requirements:

@@ -90,12 +90,13 @@ test_platforms:
         # iOS modern builds are ARM64-only, thus no testing with armv7
         - name: ios-arm64
           type: Unity::VM::osx
-          image: package-ci/macos-13:v4
+          image: package-ci/macos-13-arm64:v4 # trunk no longer ships an x64 macOS Editor, so iOS builds run on ARM64
           flavor: m1.mac
           larger_flavor: m1.mac
+          model: M1 # Without a model the VM is an Intel Mac, which can't run the ARM64 Editor
           standalone: IOS
           base: mac
-          architecture: x64 # package-ci/macos-13:v4 without a model is an Intel VM
+          architecture: arm64
           target_architecture: arm64
     mobile_test:
         - name: android
