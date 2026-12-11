@@ -205,7 +205,6 @@ validation_editors:
     minimal:
         - 6000.7
     latest:
-    
         - trunk
     all:
         - 6000.7
