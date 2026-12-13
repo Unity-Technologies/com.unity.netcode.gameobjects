@@ -10,17 +10,37 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Added
 
+
+### Changed
+
+
+### Deprecated
+
+
+### Removed
+
+
+### Fixed
+
+
+### Security
+
+
+### Obsolete
+
+
+## [3.3.0] - 2026-12-06
+
+### Added
+
 - `netcode.gameobjects get_object` returns each NetworkBehaviour's `NetworkVariable` and `NetworkList` values as the peer sees them, and the child path of nested behaviours. `--behaviour` limits the values to one behaviour type, and `--variables false` gives the previous short form. (#4258)
 - `netcode.gameobjects audit` checks in-scene NetworkObjects for a missing network id (`GlobalObjectIdHash` 0, or a prefab instance still carrying its prefab's id), and takes `--scope scenes` to run only that check. (#4258)
 - ILPP diagnostic errors should now be clickable in the editor to go to the source of the issue. (#4250)
+- `NetworkManager.Awake`, `OnEnable` and `OnDestroy` are now `protected virtual`, so a class derived from `NetworkManager` can override them. Overrides must call the base method. (#4244)
 
 ### Changed
 
 - The `netcode.gameobjects` CLI command parameters are now kebab-case, matching the `com.unity.pipeline` convention, for example `--dry-run`, `--client-id`, `--min-clients` and `--delay-ms`. The old snake_case names are refused. Command names and result fields are unchanged. The commands now require `com.unity.pipeline` 1.0.0 or later, which refuses unknown parameter names instead of ignoring them. (#4256)
-
-### Deprecated
-
-### Removed
 
 ### Fixed
 
@@ -28,15 +48,13 @@ Additional documentation and release notes are available at [Multiplayer Documen
 - Issue where a `NetworkObject` added to a scene before the scene was first saved, for example by an editor script, was saved without an id of its own: a `GlobalObjectIdHash` of 0, so it never spawned, or for a prefab instance the prefab's id, shared by every instance. Saving the scene, or saving it as a copy, now assigns the missing ids and saves it again. (#4258)
 - Fixed issue where a `NetworkTransform` component placed on the child of the `NetworkObject` component failed to render the inspector. (#4261)
 - Issue where every `NetworkObject` that started before a session logged a "Did not register because there is no session in progress!" warning when `NetworkManager.LogLevel` was `Developer`. Only `GhostObject` instances log it now. (#4245)
-- Fixed a NullReferenceException that would be thrown if a MonoBehaviour derived from NetworkManager defines it's own Awake or OnEnable. (#4244)
-- Issue where the unified bootstrap created a second world that ran a duplicate of every default system next to the default world. (#4243)
+- Fixed a NullReferenceException that would be thrown if a MonoBehaviour derived from NetworkManager defines its own Awake or OnEnable. (#4244)
+- Issue where, on Unity 7000.0.0a12 and later, the unified bootstrap created a second world that ran a duplicate of every default system next to the default world. (#4243)
 - Ensured a useful and human readable error is logged when a NetworkVariable is trying to serialize a private or protected type. (#4239)
 - Issue where `NetworkAnimator` logged an error for a trigger-conditioned transition into an Exit node, and a client that joined during that transition, or during one into a sub-state machine, did not synchronize with it. Transitions that pass through Exit, Entry or sub-state machine nodes now resolve to the state they reach, and a late-joining client cross-fades from the matching originating state when several states transition into the same destination. (#4238)
-- Ensured all callbacks are wrapped with exception handling to avoid silent errors. (#4161)
-
-### Security
-
-### Obsolete
+- Ensured all callbacks are wrapped with exception handling to avoid silent errors. If `ConnectionApprovalCallback` throws, the connection is now denied instead of left pending until it times out. (#4161)
+- Issue where `NetworkTime` reported a `TickOffset` of almost a whole tick, instead of zero, for some times that land on a tick (for example 0.3 at a tick rate of 10), which put `TickWithPartial` one tick ahead or, in long sessions, `Tick` one tick behind. Times between minus one tick and zero now report tick -1 with a positive `TickOffset`, as other negative times do. (#4228)
+- Issue where bits written with `BitWriter` were lost when a later `BitWriter.TryBeginWriteBits` call in the same bitwise context grew the `FastBufferWriter`. The bytes written earlier in that context were replaced with zeros or uninitialized memory. (#4226)
 
 ## [3.2.1] - 2026-11-05
 
@@ -57,14 +75,8 @@ Additional documentation and release notes are available at [Multiplayer Documen
 - A hybrid mode session now disables `NetcodeConfig.AutomaticStateReplication` at runtime, as Netcode for GameObjects puts each connection in game once the client has synchronized. (#4209)
 - Renamed the Editor assembly definition files to match their assembly names. Assembly names and GUIDs are unchanged. (#4187)
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
-- Issue where `NetworkTime` reported a `TickOffset` of almost a whole tick, instead of zero, for some times that land on a tick (for example 0.3 at a tick rate of 10), which put `TickWithPartial` one tick ahead or, in long sessions, `Tick` one tick behind. Times between minus one tick and zero now report tick -1 with a positive `TickOffset`, as other negative times do. (#4228)
-- Issue where bits written with `BitWriter` were lost when a later `BitWriter.TryBeginWriteBits` call in the same bitwise context grew the `FastBufferWriter`. The bytes written earlier in that context were replaced with zeros or uninitialized memory. (#4226)
 - Issue where a growable `FastBufferWriter` created with a size of 0 never returned from its first write or `TryBeginWrite` call that needed the buffer to grow. (#4224)
 - Issue where a `FastBufferReader` created with an offset and the default length of -1 read past the end of its source. The `ArraySegment<byte>` overload that takes an offset now applies it from the start of the segment. (#4222)
 - Issue where a client synchronized while a `NetworkList<T>` still had unsent changes applied those changes twice, resulting in duplicate entries and index-based events landing on the wrong elements on that client. (#4216)
@@ -80,10 +92,6 @@ Additional documentation and release notes are available at [Multiplayer Documen
 - Fixed an issue where mixed authority nested `NetworkTransform` instances could stop child/nested instances from updating because an authoritative `NetworkTransform` (root or otherwise) would remove the `NetworkObject` from the update group, preventing non-authoritative instances from updating their state on the authority side. (#4169)
 - Issue where the hybrid mode `NetcodeConfig` validation messages were not interpolated, so they reported placeholders instead of the setting that was wrong. (#4144)
 - Issue where a hybrid mode session failed to start unless `NetcodeConfig.EnableClientServerBootstrap` was set to `DisableAutomaticBootstrap`. Netcode for GameObjects creates the world itself and no longer needs that setting changed. (#4144)
-
-### Security
-
-### Obsolete
 
 ## [3.1.0] - 2026-10-04
 
