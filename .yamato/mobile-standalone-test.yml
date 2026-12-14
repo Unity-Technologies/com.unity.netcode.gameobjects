@@ -65,12 +65,13 @@ mobile_standalone_build_{{ project.name }}_{{ platform.name }}_{{ editor }}:
         - "build/players/**/*"
 {% if platform.standalone == "Android" %}
     # The Android SDK comes from the editor download so the run-tests job doesn't have the Android SDK.
-    # Export the SDK from here instead of downloading the editor there.
+    # Export the SDK tools UTR needs (adb from platform-tools, aapt from build-tools) instead of downloading the editor there.
     # The editor download is heavy, and we want to ensure we're running the tests on a machine without the editor.
     android_platform_tools:
       paths:
         - ".Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platform-tools/**/*"
-      compression: tarGz # keeps adb marked as executable
+        - ".Editor/Data/PlaybackEngines/AndroidPlayer/SDK/build-tools/**/*"
+      compression: tarGz # keeps adb/aapt marked as executable
 {% endif %}
     logs:
       paths:
