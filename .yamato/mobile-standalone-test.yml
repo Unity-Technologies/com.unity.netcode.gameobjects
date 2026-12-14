@@ -17,7 +17,6 @@
     # 2. Run Phase: Executes runtime tests on actual mobile devices
   # The Run phase uses build job as dependency
   # Note: More of a Unity specific but test assemblies need to be included in the build phase command
-  # Note: All builds can be made on x64 machines since those are compatible with ARM64 target devices
 
 # PLATFORM SPECIFICS--------------------------------------------------------------------
   # iOS Requirements:
@@ -54,6 +53,10 @@ mobile_standalone_build_{{ project.name }}_{{ platform.name }}_{{ editor }}:
   variables:
     UNITY_HANDLEUIINTERRUPTIONS: 1
   commands:
+{% if platform.base == "mac" %}
+    # package-ci/macos-27-arm64 ships without Rosetta, and the pre-installed UnifiedTestRunner requires it. Install Rosetta to avoid test failures.
+    - /usr/sbin/softwareupdate --install-rosetta --agree-to-license
+{% endif %}
     - unity-downloader-cli --fast --wait -u {{ editor }} -c Editor -c il2cpp {% if platform.base == "mac" %} -c ios {% else %} -c android {% endif %} --arch {{ platform.architecture }}
     - UnifiedTestRunner --suite=playmode --platform={{ platform.standalone }} --testproject={{ project.path }} --architecture={{ platform.target_architecture }} --scripting-backend=il2cpp --editor-location=.Editor --artifacts-path=artifacts --testfilter="Unity.Netcode.RuntimeTests.*" --player-save-path=build/players --extra-editor-arg=-batchmode --extra-editor-arg=-nographics --rerun-strategy=Test --retry={{ num_test_retries }} --clean-library-on-rerun --build-only --timeout={{ test_timeout }}
   artifacts:
@@ -105,6 +108,9 @@ mobile_standalone_test_{{ project.name }}_{{ platform.name }}_{{ editor }}:
 {% else %}
     # Set up IOS device arguments for UnifiedTestRunner
     {%- assign device_args = "--device-id=$BOKKEN_DEVICE_ID" %}
+
+    # package-ci/macos-27-arm64 ships without Rosetta, and the pre-installed UnifiedTestRunner requires it. Install Rosetta to avoid test failures.
+    - /usr/sbin/softwareupdate --install-rosetta --agree-to-license
 {% endif %}
 
     # Run tests on the device
