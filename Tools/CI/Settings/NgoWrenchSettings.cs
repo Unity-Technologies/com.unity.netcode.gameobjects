@@ -24,7 +24,7 @@ public class NgoWrenchSettings : AnnotatedSettingsBase
             new PackageOptions()
             {
                 ReleaseOptions = new ReleaseOptions() { IsReleasing = true },
-                MaximumEditorVersion = "6000.6", // NGOv2.X will be deprecated in 6000.7+ so we won't run tests on higher editor versions
+                MaximumEditorVersion = "6000.3", // NGOv2.X will be deprecated in 6000.7+ so we won't run tests on higher editor versions (Note all editors in between are already out of support)
                 ValidationOptions = validationOptions
             }
         }
