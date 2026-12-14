@@ -80,11 +80,11 @@ test_platforms:
     mobile_build:
         - name: android
           type: Unity::VM
-          image: package-ci/win10:v4
+          image: package-ci/ubuntu-22.04:v4
           flavor: b1.large
           larger_flavor: b1.xlarge
           standalone: Android
-          base: win
+          base: linux
           architecture: x64
           target_architecture: armv7
         # iOS modern builds are ARM64-only, thus no testing with armv7
@@ -100,11 +100,11 @@ test_platforms:
     mobile_test:
         - name: android
           type: Unity::mobile::shield
-          image: package-ci/win10:v4
+          image: package-ci/ubuntu-22.04:v4
           flavor: b1.large
           larger_flavor: b1.xlarge
           standalone: Android
-          base: win
+          base: linux
           architecture: x64
           target_architecture: armv7
         - name: ios-arm64

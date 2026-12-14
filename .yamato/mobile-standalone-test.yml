@@ -60,6 +60,15 @@ mobile_standalone_build_{{ project.name }}_{{ platform.name }}_{{ editor }}:
     players:
       paths:
         - "build/players/**/*"
+{% if platform.standalone == "Android" %}
+    # The Android SDK comes from the editor download so the run-tests job doesn't have the Android SDK.
+    # Export the SDK from here instead of downloading the editor there.
+    # The editor download is heavy, and we want to ensure we're running the tests on a machine without the editor.
+    android_platform_tools:
+      paths:
+        - ".Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platform-tools/**/*"
+      compression: tarGz # keeps adb marked as executable
+{% endif %}
     logs:
       paths:
         - "artifacts/**/*"
@@ -83,23 +92,23 @@ mobile_standalone_test_{{ project.name }}_{{ platform.name }}_{{ editor }}:
 {% endif %}
   commands:
 {% if platform.standalone == "Android" %}
-    # Download standalone UnityTestRunner and ADB setup
-    - command: wget http://artifactory-slo.bf.unity3d.com/artifactory/mobile-generic/android/ADBKeys.zip!/adbkey.pub -O %USERPROFILE%/.android/adbkey.pub
-    - command: wget http://artifactory-slo.bf.unity3d.com/artifactory/mobile-generic/android/ADBKeys.zip!/adbkey -O %USERPROFILE%/.android/adbkey
-    - command: gsudo NetSh Advfirewall set allprofiles state off
+    # ADB key setup
+    - mkdir -p ~/.android
+    - wget http://artifactory-slo.bf.unity3d.com/artifactory/mobile-generic/android/ADBKeys.zip!/adbkey.pub -O ~/.android/adbkey.pub
+    - wget http://artifactory-slo.bf.unity3d.com/artifactory/mobile-generic/android/ADBKeys.zip!/adbkey -O ~/.android/adbkey
 
-    # Connect to Android device
-    - command: '"%ANDROID_SDK_ROOT%\platform-tools\adb.exe" connect %BOKKEN_DEVICE_IP%'
+    # Connect to Android device (adb comes from the build job's android_platform_tools artifact)
+    - '"$PWD/.Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platform-tools/adb" connect $BOKKEN_DEVICE_IP'
 
-    # Run tests for Android devices
-    - |
-      set ANDROID_DEVICE_CONNECTION=%BOKKEN_DEVICE_IP%
-      UnifiedTestRunner --suite=playmode --platform={{ platform.standalone }} --artifacts-path=test-results --player-load-path=build/players --testproject={{ project.path }} --player-connection-ip=%BOKKEN_HOST_IP% --fail-on-assert --rerun-strategy=Test --retry={{ num_test_retries }} --timeout={{ test_timeout }}
+    # Set up Android device arguments for UnifiedTestRunner
+    {%- assign device_args = "--device-ip=$BOKKEN_DEVICE_IP --player-connection-ip=$BOKKEN_HOST_IP --android-sdk=$PWD/.Editor/Data/PlaybackEngines/AndroidPlayer/SDK" %}
 {% else %}
-
-    # Run tests for non-Android devices
-    - UnifiedTestRunner --suite=playmode --platform={{ platform.standalone }} --artifacts-path=test-results --player-load-path=build/players --testproject={{ project.path }} --fail-on-assert --rerun-strategy=Test --retry={{ num_test_retries }} --timeout={{ test_timeout }} --device-id=%BOKKEN_DEVICE_ID%
+    # Set up IOS device arguments for UnifiedTestRunner
+    {%- assign device_args = "--device-id=$BOKKEN_DEVICE_ID" %}
 {% endif %}
+
+    # Run tests on the device
+    - UnifiedTestRunner --suite=playmode --platform={{ platform.standalone }} --artifacts-path=test-results --player-load-path=build/players --testproject={{ project.path }} --fail-on-assert --rerun-strategy=Test --retry={{ num_test_retries }} --timeout={{ test_timeout }} {{ device_args }}
   artifacts:
     logs:
       paths:
