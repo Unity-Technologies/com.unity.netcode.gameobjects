@@ -103,18 +103,19 @@ mobile_standalone_test_{{ project.name }}_{{ platform.name }}_{{ editor }}:
     # Connect to Android device (adb comes from the build job's android_platform_tools artifact)
     - '"$PWD/.Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platform-tools/adb" connect $BOKKEN_DEVICE_IP'
 
-    # Set up Android device arguments for UnifiedTestRunner
-    {%- assign device_args = "--device-ip=$BOKKEN_DEVICE_IP --player-connection-ip=$BOKKEN_HOST_IP --android-sdk=$PWD/.Editor/Data/PlaybackEngines/AndroidPlayer/SDK" %}
+    # Run tests for Android devices
+    # UTR restarts the adb server, dropping the connection above; ANDROID_DEVICE_CONNECTION tells it which device to reconnect to.
+    - |
+      export ANDROID_DEVICE_CONNECTION=$BOKKEN_DEVICE_IP
+      export ANDROID_SDK_ROOT=$PWD/.Editor/Data/PlaybackEngines/AndroidPlayer/SDK
+      UnifiedTestRunner --suite=playmode --platform={{ platform.standalone }} --artifacts-path=test-results --player-load-path=build/players --testproject={{ project.path }} --player-connection-ip=$BOKKEN_HOST_IP --fail-on-assert --rerun-strategy=Test --retry={{ num_test_retries }} --timeout={{ test_timeout }}
 {% else %}
-    # Set up IOS device arguments for UnifiedTestRunner
-    {%- assign device_args = "--device-id=$BOKKEN_DEVICE_ID" %}
-
     # package-ci/macos-27-arm64 ships without Rosetta, and the pre-installed UnifiedTestRunner requires it. Install Rosetta to avoid test failures.
     - /usr/sbin/softwareupdate --install-rosetta --agree-to-license
-{% endif %}
 
-    # Run tests on the device
-    - UnifiedTestRunner --suite=playmode --platform={{ platform.standalone }} --artifacts-path=test-results --player-load-path=build/players --testproject={{ project.path }} --fail-on-assert --rerun-strategy=Test --retry={{ num_test_retries }} --timeout={{ test_timeout }} {{ device_args }}
+    # Run tests for iOS devices
+    - UnifiedTestRunner --suite=playmode --platform={{ platform.standalone }} --artifacts-path=test-results --player-load-path=build/players --testproject={{ project.path }} --fail-on-assert --rerun-strategy=Test --retry={{ num_test_retries }} --timeout={{ test_timeout }} --device-id=$BOKKEN_DEVICE_ID
+{% endif %}
   artifacts:
     logs:
       paths:
