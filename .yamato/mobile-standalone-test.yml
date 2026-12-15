@@ -27,7 +27,7 @@
     # Android Requirements:
       # Uses IL2CPP scripting backend (recommended over Mono)
       # Supports both ARM64 and ARMv7 architectures
-      # Can be build on any desktop platform
+      # Can be built on any desktop platform
 
 # QUALITY CONSIDERATIONS--------------------------------------------------------------------
   # TODO: consider adding all projects that have tests
@@ -54,25 +54,16 @@ mobile_standalone_build_{{ project.name }}_{{ platform.name }}_{{ editor }}:
     UNITY_HANDLEUIINTERRUPTIONS: 1
   commands:
 {% if platform.base == "mac" %}
-    # package-ci/macos-27-arm64 ships without Rosetta, and the pre-installed UnifiedTestRunner requires it. Install Rosetta to avoid test failures.
-    - /usr/sbin/softwareupdate --install-rosetta --agree-to-license
+    # package-ci/macos-27-arm64 ships without Rosetta, which the pre-installed UnifiedTestRunner needs. Use the standalone utr instead.
+    - curl -fsSL https://artifactory.prd.it.unity3d.com/artifactory/unity-tools-local/utr-standalone/utr --output utr
+    - chmod +x ./utr
 {% endif %}
     - unity-downloader-cli --fast --wait -u {{ editor }} -c Editor -c il2cpp {% if platform.base == "mac" %} -c ios {% else %} -c android {% endif %} --arch {{ platform.architecture }}
-    - UnifiedTestRunner --suite=playmode --platform={{ platform.standalone }} --testproject={{ project.path }} --architecture={{ platform.target_architecture }} --scripting-backend=il2cpp --editor-location=.Editor --artifacts-path=artifacts --testfilter="Unity.Netcode.RuntimeTests.*" --player-save-path=build/players --extra-editor-arg=-batchmode --extra-editor-arg=-nographics --rerun-strategy=Test --retry={{ num_test_retries }} --clean-library-on-rerun --build-only --timeout={{ test_timeout }}
+    - {% if platform.base == "mac" %}./utr{% else %}UnifiedTestRunner{% endif %} --suite=playmode --platform={{ platform.standalone }} --testproject={{ project.path }} --architecture={{ platform.target_architecture }} --scripting-backend=il2cpp --editor-location=.Editor --artifacts-path=artifacts --testfilter="Unity.Netcode.RuntimeTests.*" --player-save-path=build/players --extra-editor-arg=-batchmode --extra-editor-arg=-nographics --rerun-strategy=Test --retry={{ num_test_retries }} --clean-library-on-rerun --build-only --timeout={{ test_timeout }}
   artifacts:
     players:
       paths:
         - "build/players/**/*"
-{% if platform.standalone == "Android" %}
-    # The Android SDK comes from the editor download so the run-tests job doesn't have the Android SDK.
-    # Export the SDK tools UTR needs (adb from platform-tools, aapt from build-tools) instead of downloading the editor there.
-    # The editor download is heavy, and we want to ensure we're running the tests on a machine without the editor.
-    android_platform_tools:
-      paths:
-        - ".Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platform-tools/**/*"
-        - ".Editor/Data/PlaybackEngines/AndroidPlayer/SDK/build-tools/**/*"
-      compression: tarGz # keeps adb/aapt marked as executable
-{% endif %}
     logs:
       paths:
         - "artifacts/**/*"
@@ -96,26 +87,29 @@ mobile_standalone_test_{{ project.name }}_{{ platform.name }}_{{ editor }}:
 {% endif %}
   commands:
 {% if platform.standalone == "Android" %}
+    # The package-ci ubuntu image has no Android SDK or JDK so download them via unity-downloader-cli
+    # Put the editor outside of .Editor so UTR can't find the editor and fallback to running the tests in the editor rather than with the prebuilt player.
+    - unity-downloader-cli --fast --wait -u {{ editor }} -c Editor -c android --arch {{ platform.architecture }} -p .AndroidTools
+
     # ADB key setup
     - mkdir -p ~/.android
     - wget http://artifactory-slo.bf.unity3d.com/artifactory/mobile-generic/android/ADBKeys.zip!/adbkey.pub -O ~/.android/adbkey.pub
     - wget http://artifactory-slo.bf.unity3d.com/artifactory/mobile-generic/android/ADBKeys.zip!/adbkey -O ~/.android/adbkey
 
-    # Connect to Android device (adb comes from the build job's android_platform_tools artifact)
-    - '"$PWD/.Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platform-tools/adb" connect $BOKKEN_DEVICE_IP'
-
     # Run tests for Android devices
-    # UTR restarts the adb server, dropping the connection above; ANDROID_DEVICE_CONNECTION tells it which device to reconnect to.
+    # Set the env vars in the same command, yamato isolates commands so env vars set in one command are not available in the next command.
     - |
       export ANDROID_DEVICE_CONNECTION=$BOKKEN_DEVICE_IP
-      export ANDROID_SDK_ROOT=$PWD/.Editor/Data/PlaybackEngines/AndroidPlayer/SDK
+      export ANDROID_SDK_ROOT=$PWD/.AndroidTools/Data/PlaybackEngines/AndroidPlayer/SDK
+      export JAVA_HOME=$PWD/.AndroidTools/Data/PlaybackEngines/AndroidPlayer/OpenJDK
       UnifiedTestRunner --suite=playmode --platform={{ platform.standalone }} --artifacts-path=test-results --player-load-path=build/players --testproject={{ project.path }} --player-connection-ip=$BOKKEN_HOST_IP --fail-on-assert --rerun-strategy=Test --retry={{ num_test_retries }} --timeout={{ test_timeout }}
 {% else %}
-    # package-ci/macos-27-arm64 ships without Rosetta, and the pre-installed UnifiedTestRunner requires it. Install Rosetta to avoid test failures.
-    - /usr/sbin/softwareupdate --install-rosetta --agree-to-license
+    # package-ci/macos-27-arm64 ships without Rosetta, which the pre-installed UnifiedTestRunner needs. Use the standalone utr instead.
+    - curl -fsSL https://artifactory.prd.it.unity3d.com/artifactory/unity-tools-local/utr-standalone/utr --output utr
+    - chmod +x ./utr
 
     # Run tests for iOS devices
-    - UnifiedTestRunner --suite=playmode --platform={{ platform.standalone }} --artifacts-path=test-results --player-load-path=build/players --testproject={{ project.path }} --fail-on-assert --rerun-strategy=Test --retry={{ num_test_retries }} --timeout={{ test_timeout }} --device-id=$BOKKEN_DEVICE_ID
+    - ./utr --suite=playmode --platform={{ platform.standalone }} --artifacts-path=test-results --player-load-path=build/players --testproject={{ project.path }} --fail-on-assert --rerun-strategy=Test --retry={{ num_test_retries }} --timeout={{ test_timeout }} --device-id=$BOKKEN_DEVICE_ID
 {% endif %}
   artifacts:
     logs:
