@@ -234,6 +234,13 @@ coreclr_editors:
   - 60940105261589b7f2a75cb851d7b8b19f27864f
   - trunk
 
+# Editors whose iOS player builds need Xcode 26+ (macOS 15.6+), so they build on the macos-27 image
+xcode26_editors:
+  - 60940105261589b7f2a75cb851d7b8b19f27864f
+  - trunk
+
+xcode26_image: package-ci/macos-27-arm64:v4
+
 # Editors that themselves run on CoreCLR instead of Mono, so editor and in-editor playmode tests run on CoreCLR
 coreclr_runtime_editors:
   - 7000.0
