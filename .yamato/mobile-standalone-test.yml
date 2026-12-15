@@ -105,6 +105,7 @@ mobile_standalone_test_{{ project.name }}_{{ platform.name }}_{{ editor }}:
       UnifiedTestRunner --suite=playmode --platform={{ platform.standalone }} --artifacts-path=test-results --player-load-path=build/players --testproject={{ project.path }} --player-connection-ip=$BOKKEN_HOST_IP --fail-on-assert --rerun-strategy=Test --retry={{ num_test_retries }} --timeout={{ test_timeout }}
 {% else %}
     # package-ci/macos-27-arm64 ships without Rosetta, which the pre-installed UnifiedTestRunner needs. Use the standalone utr instead.
+    - /usr/sbin/softwareupdate --install-rosetta --agree-to-license
     - curl -fsSL https://artifactory.prd.it.unity3d.com/artifactory/unity-tools-local/utr-standalone/utr --output utr
     - chmod +x ./utr
 
