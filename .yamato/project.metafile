@@ -225,10 +225,12 @@ scripting_backends:
 # Editors whose players still support Mono (removed in trunk / 7.0)
 mono_editors:
   - 6000.7
+  - 6000.7.0b8
 
 # Editors whose desktop players support CoreCLR (experimental in 6000.7)
 coreclr_editors:
   - 6000.7
+  - 6000.7.0b8
   - 7000.0
   - 60940105261589b7f2a75cb851d7b8b19f27864f
   - trunk
