@@ -16,6 +16,7 @@
     # base --> Indicates the base operating system for build operations (e.g., win, mac)
     # architecture --> CPU architecture of the agent, i.e. of the Editor installed by unity-downloader-cli (e.g., x64, arm64). Every test_platforms entry defines it
     # target_architecture --> Player ABI, only defined where it differs from the agent architecture (e.g., armv7 for Android)
+    # editor_component --> unity-downloader-cli component for the target platform (mobile_build only)
 
 
 # SMALL AGENT CONFIGURATION---------------------------------------------------------------------------------------------------
@@ -87,6 +88,7 @@ test_platforms:
           base: linux
           architecture: x64
           target_architecture: armv7
+          editor_component: android
         # iOS modern builds are ARM64-only, thus no testing with armv7
         - name: ios-arm64
           type: Unity::VM::osx
@@ -98,6 +100,7 @@ test_platforms:
           base: mac
           architecture: arm64
           target_architecture: arm64
+          editor_component: ios
     mobile_test:
         - name: android
           type: Unity::mobile::shield

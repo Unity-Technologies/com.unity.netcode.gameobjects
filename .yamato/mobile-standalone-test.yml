@@ -54,15 +54,23 @@ mobile_standalone_build_{{ project.name }}_{{ platform.name }}_{{ editor }}:
   variables:
     UNITY_HANDLEUIINTERRUPTIONS: 1
   commands:
+  # package-ci/macos-27-arm64 ships with a version of UTR that cannot build for a high enough iOS version.
+  # iOS tests currently require downloading a newer version of UTR. Jira ticket: PETS-1952
+  # Remove this variable and use `UnifiedTestRunner` directly once this is resolved.
+{% assign utr = "UnifiedTestRunner" %}
 {% if platform.base == "mac" %}
-    # package-ci/macos-27-arm64 ships without Rosetta, which the pre-installed UnifiedTestRunner needs. Use the standalone utr instead.
+    # Download a more recent UTR version
     - curl -fsSL https://artifactory.prd.it.unity3d.com/artifactory/unity-tools-local/utr-standalone/utr --output utr
     - chmod +x ./utr
+
+    # override the variable to use this downloaded UTR rather than the UTR that's built into the image.
+{% assign utr = "./utr" %}
 {% endif %}
-    - unity-downloader-cli --fast --wait -u {{ editor }} -c Editor -c il2cpp {% if platform.base == "mac" %} -c ios {% else %} -c android {% endif %} --arch {{ platform.architecture }}
-    # Trunk editors default to MSBuild script compilation, whose per-core dotnet worker pool stays resident during the IL2CPP build
-    # and OOMs the 16 GB build VM. Fall back to Bee compilation until https://unitycorp.atlassian.net/browse/UUM-166932 is fixed.
-    - {% if platform.base == "mac" %}./utr{% else %}UnifiedTestRunner{% endif %} --suite=playmode --platform={{ platform.standalone }} --testproject={{ project.path }} --architecture={{ platform.target_architecture }} --scripting-backend=il2cpp --editor-location=.Editor --artifacts-path=artifacts --testfilter="Unity.Netcode.RuntimeTests.*" --player-save-path=build/players --extra-editor-arg=-batchmode --extra-editor-arg=-nographics --extra-editor-arg=-disable-msbuild --rerun-strategy=Test --retry={{ num_test_retries }} --clean-library-on-rerun --build-only --timeout={{ test_timeout }}
+
+    - unity-downloader-cli --fast --wait -u {{ editor }} -c Editor -c il2cpp  -c {{ platform.editor_component }} --arch {{ platform.architecture }}
+    # UUM-166932 causes mad memory usage with msbuild on trunk resulting in OOM crashes during the build.
+    # Disabling msbuild until this is resolved ( --extra-editor-arg=-disable-msbuild ).
+    - {{ utr }} --suite=playmode --platform={{ platform.standalone }} --testproject={{ project.path }} --architecture={{ platform.target_architecture }} --scripting-backend=il2cpp --editor-location=.Editor --artifacts-path=artifacts --testfilter="Unity.Netcode.RuntimeTests.*" --player-save-path=build/players --extra-editor-arg=-batchmode --extra-editor-arg=-nographics --rerun-strategy=Test --retry={{ num_test_retries }} --clean-library-on-rerun --build-only --timeout={{ test_timeout }} --extra-editor-arg=-disable-msbuild
   artifacts:
     players:
       paths:
@@ -107,7 +115,7 @@ mobile_standalone_test_{{ project.name }}_{{ platform.name }}_{{ editor }}:
       export JAVA_HOME=$PWD/.AndroidTools/Data/PlaybackEngines/AndroidPlayer/OpenJDK
       UnifiedTestRunner --suite=playmode --platform={{ platform.standalone }} --artifacts-path=test-results --player-load-path=build/players --testproject={{ project.path }} --player-connection-ip=$BOKKEN_HOST_IP --fail-on-assert --rerun-strategy=Test --retry={{ num_test_retries }} --timeout={{ test_timeout }}
 {% else %}
-    # package-ci/macos-27-arm64 ships without Rosetta, which the pre-installed UnifiedTestRunner needs. Use the standalone utr instead.
+    # package-ci/macos-27-arm64 ships without Rosetta. Running the built tests still requires Rosetta (as of 12/2026) so install it here.
     - /usr/sbin/softwareupdate --install-rosetta --agree-to-license
     - curl -fsSL https://artifactory.prd.it.unity3d.com/artifactory/unity-tools-local/utr-standalone/utr --output utr
     - chmod +x ./utr
