@@ -366,7 +366,7 @@ namespace Unity.Netcode.RuntimeTests
     /// the synchronization process will continue (i.e. it will skip over that block
     /// of the reader buffer).
     /// </summary>
-    internal class NetworkBehaviourWithNetworkVariables : NetworkBehaviour
+    internal partial class NetworkBehaviourWithNetworkVariables : NetworkBehaviour
     {
         public static int AuthoritySpawnCount { get; internal set; }
         public static readonly Dictionary<ulong, int> NonAuthoritySpawnCount = new Dictionary<ulong, int>();
@@ -426,7 +426,7 @@ namespace Unity.Netcode.RuntimeTests
     /// when variable length safety checks are off NetworkVariables still are updated
     /// properly.
     /// </summary>
-    internal class NetworkBehaviourWithOwnerNetworkVariables : NetworkBehaviour
+    internal partial class NetworkBehaviourWithOwnerNetworkVariables : NetworkBehaviour
     {
         private NetworkVariableWritePermission m_NetworkVariableWritePermission = NetworkVariableWritePermission.Server;
         /// <summary>
@@ -475,7 +475,7 @@ namespace Unity.Netcode.RuntimeTests
     /// and provides a synchronization success version to validate that synchronization
     /// will continue if user synchronization code fails.
     /// </summary>
-    internal class NetworkBehaviourSynchronizeFailureComponent : NetworkBehaviour
+    internal partial class NetworkBehaviourSynchronizeFailureComponent : NetworkBehaviour
     {
         public static int NumberOfFailureTypes { get; internal set; }
         public static int AuthoritySpawnCount { get; internal set; }
@@ -646,7 +646,7 @@ namespace Unity.Netcode.RuntimeTests
         }
     }
 
-    internal class NetworkBehaviourOnSynchronizeComponent : NetworkBehaviour
+    internal partial class NetworkBehaviourOnSynchronizeComponent : NetworkBehaviour
     {
         internal SomeCustomSerializationData CustomSerializationData = new SomeCustomSerializationData();
 

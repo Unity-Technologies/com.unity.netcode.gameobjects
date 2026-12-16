@@ -57,7 +57,7 @@ namespace Unity.Netcode
     /// {
     /// }
     ///
-    /// public class MyBehaviour : NetworkBehaviour
+    /// public partial class MyBehaviour : NetworkBehaviour
     /// {
     ///     public MySubclass1 TheValue;
     ///     public MySubclass2&lt;Bar&gt; TheValue;

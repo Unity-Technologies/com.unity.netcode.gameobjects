@@ -143,7 +143,7 @@ namespace Unity.Netcode.GameObjects.EditorTests
             public int NetworkBehaviourIndex;
         }
 
-        internal class EmptyNetworkBehaviour : NetworkBehaviour
+        internal partial class EmptyNetworkBehaviour : NetworkBehaviour
         {
 
         }

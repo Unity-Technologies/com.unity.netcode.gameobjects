@@ -895,7 +895,7 @@ namespace Unity.Netcode.GameObjects.EditorTests
             public int Id;
         }
 
-        internal class CliStateBehaviour : NetworkBehaviour
+        internal partial class CliStateBehaviour : NetworkBehaviour
         {
             public NetworkVariable<int> Counter = new NetworkVariable<int>();
             public NetworkVariable<Vector3> Spot = new NetworkVariable<Vector3>();
@@ -914,7 +914,7 @@ namespace Unity.Netcode.GameObjects.EditorTests
             }
         }
 
-        internal class CliChildBehaviour : NetworkBehaviour
+        internal partial class CliChildBehaviour : NetworkBehaviour
         {
             public NetworkVariable<bool> Lit = new NetworkVariable<bool>();
         }

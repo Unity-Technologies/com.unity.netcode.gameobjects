@@ -26,7 +26,7 @@ The session owner is the client responsible for loading and unloading scenes, as
 To determine if the current client is the session owner, use the `IsSessionOwner` property provided by Netcode for GameObjects. This property is available on the `NetworkManager.Singleton` instance and returns `true` if the local client is the session owner.
 
 ```csharp
-public class MonsterAI : NetworkBehaviour
+public partial class MonsterAI : NetworkBehaviour
 {
     public override void OnNetworkSpawn()
     {

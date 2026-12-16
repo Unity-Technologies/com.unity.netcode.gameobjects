@@ -101,7 +101,7 @@ namespace Unity.Netcode.RuntimeTests
         }
     }
 
-    internal class NetworkVariableTest : NetworkBehaviour
+    internal partial class NetworkVariableTest : NetworkBehaviour
     {
         public enum SomeEnum
         {
@@ -131,7 +131,7 @@ namespace Unity.Netcode.RuntimeTests
         }
     }
 
-    internal class NetvarDespawnShutdown : NetworkBehaviour
+    internal partial class NetvarDespawnShutdown : NetworkBehaviour
     {
         private NetworkVariable<int> m_IntNetworkVariable = new NetworkVariable<int>();
         private NetworkList<int> m_IntList;

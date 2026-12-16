@@ -24,7 +24,7 @@ namespace Unity.Netcode.RuntimeTests
         }
 #endif
 
-        internal class CompileTimeNoRpcsBaseClassTest : NetworkBehaviour
+        internal partial class CompileTimeNoRpcsBaseClassTest : NetworkBehaviour
         {
 
         }
@@ -38,7 +38,7 @@ namespace Unity.Netcode.RuntimeTests
             }
         }
 
-        internal class GenericRpcTestNB<T> : NetworkBehaviour where T : unmanaged
+        internal partial class GenericRpcTestNB<T> : NetworkBehaviour where T : unmanaged
         {
             public event Action<T, ServerRpcParams> OnServer_Rpc;
 

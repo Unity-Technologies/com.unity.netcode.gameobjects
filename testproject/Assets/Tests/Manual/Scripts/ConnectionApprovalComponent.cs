@@ -10,7 +10,7 @@ namespace TestProject.ManualTests
     /// <summary>
     /// This component demonstrates how to use the Netcode for GameObjects connection approval feature
     /// </summary>
-    public class ConnectionApprovalComponent : NetworkBehaviour
+    public partial class ConnectionApprovalComponent : NetworkBehaviour
     {
         [SerializeField]
         private string m_ApprovalToken;

@@ -9,7 +9,7 @@ namespace Unity.Netcode.RuntimeTests
 {
     internal class NetworkObjectNetworkClientOwnedObjectsTests : NetcodeIntegrationTest
     {
-        private class DummyNetworkBehaviour : NetworkBehaviour
+        private partial class DummyNetworkBehaviour : NetworkBehaviour
         {
 
         }

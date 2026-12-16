@@ -224,7 +224,7 @@ namespace Unity.Netcode.RuntimeTests
 
         }
 
-        private class FailWhenSpawned : NetworkBehaviour
+        private partial class FailWhenSpawned : NetworkBehaviour
         {
             public override void OnNetworkSpawn()
             {
@@ -376,7 +376,7 @@ namespace Unity.Netcode.RuntimeTests
             Assert.False(s_GlobalTimeoutHelper.TimedOut, "Timed out while waiting for client side despawns! (2nd pass)");
         }
 
-        private class TrackOnSpawnFunctions : NetworkBehaviour
+        private partial class TrackOnSpawnFunctions : NetworkBehaviour
         {
             public int OnNetworkSpawnCalledCount { get; private set; }
             public int OnNetworkDespawnCalledCount { get; private set; }

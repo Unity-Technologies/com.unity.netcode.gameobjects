@@ -2,7 +2,7 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class EnableDisableSceneNetworkObjectComponent : NetworkBehaviour
+public partial class EnableDisableSceneNetworkObjectComponent : NetworkBehaviour
 {
     [SerializeField]
     private MeshRenderer m_MyMeshRenderer;

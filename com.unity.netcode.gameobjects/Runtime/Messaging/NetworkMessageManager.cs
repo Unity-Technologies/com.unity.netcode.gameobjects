@@ -536,8 +536,6 @@ namespace Unity.Netcode
             return messageVersion;
         }
 
-
-
         public static void ReceiveMessage<T>(FastBufferReader reader, ref NetworkContext context, NetworkMessageManager manager) where T : struct, INetworkMessage
         {
             var messageType = typeof(T);

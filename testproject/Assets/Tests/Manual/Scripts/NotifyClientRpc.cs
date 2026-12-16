@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace TestProject.ManualTests
 {
-    public class NotifyClientRpc : NetworkBehaviour
+    public partial class NotifyClientRpc : NetworkBehaviour
     {
         private static NotifyClientRpc s_Singleton;
 

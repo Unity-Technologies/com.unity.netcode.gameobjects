@@ -13,7 +13,7 @@ using Random = UnityEngine.Random;
 namespace TestProject.RuntimeTests
 {
 
-    public class OnNetworkSpawnNoExceptionComponent : NetworkBehaviour
+    public partial class OnNetworkSpawnNoExceptionComponent : NetworkBehaviour
     {
         public static int NumClientSpawns = 0;
         public static int NumServerSpawns = 0;
@@ -30,7 +30,7 @@ namespace TestProject.RuntimeTests
         }
     }
 
-    public class OnNetworkSpawnThrowsExceptionComponent : NetworkBehaviour
+    public partial class OnNetworkSpawnThrowsExceptionComponent : NetworkBehaviour
     {
         public static int NumClientSpawns = 0;
         public static int NumServerSpawns = 0;
@@ -48,7 +48,7 @@ namespace TestProject.RuntimeTests
         }
     }
 
-    public class OnNetworkDespawnNoExceptionComponent : NetworkBehaviour
+    public partial class OnNetworkDespawnNoExceptionComponent : NetworkBehaviour
     {
         public static int NumClientDespawns = 0;
         public static int NumServerDespawns = 0;
@@ -65,7 +65,7 @@ namespace TestProject.RuntimeTests
         }
     }
 
-    public class OnNetworkDespawnThrowsExceptionComponent : NetworkBehaviour
+    public partial class OnNetworkDespawnThrowsExceptionComponent : NetworkBehaviour
     {
         public static int NumClientDespawns = 0;
         public static int NumServerDespawns = 0;

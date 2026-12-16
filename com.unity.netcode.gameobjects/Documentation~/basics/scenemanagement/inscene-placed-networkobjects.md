@@ -146,7 +146,7 @@ Now that you have a despawned NetworkObject, you might notice that the associate
 using UnityEngine;
 using Unity.Netcode;
 
-public class MyInSceneNetworkObjectBehaviour : NetworkBehaviour
+public partial class MyInSceneNetworkObjectBehaviour : NetworkBehaviour
 {
     public override void OnNetworkDespawn()
     {
@@ -162,7 +162,7 @@ This ensures that when your in-scene placed NetworkObject is despawned, it won't
 using UnityEngine;
 using Unity.Netcode;
 
-public class MyInSceneNetworkObjectBehaviour : NetworkBehaviour
+public partial class MyInSceneNetworkObjectBehaviour : NetworkBehaviour
 {
     public override void OnNetworkDespawn()
     {
@@ -196,7 +196,7 @@ To programmatically disable an in-scene placed NetworkObject, add some additiona
 using UnityEngine;
 using Unity.Netcode;
 
-    public class MyInSceneNetworkObjectBehaviour : NetworkBehaviour
+    public partial class MyInSceneNetworkObjectBehaviour : NetworkBehaviour
     {
         public bool StartDespawned;
 

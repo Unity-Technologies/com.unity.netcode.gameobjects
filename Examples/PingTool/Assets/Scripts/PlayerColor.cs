@@ -3,7 +3,7 @@ using Unity.Netcode;
 using UnityEngine;
 
 
-public class PlayerColor : NetworkBehaviour
+public partial class PlayerColor : NetworkBehaviour
 {
     private static Color[] s_Colors = { Color.yellow, Color.green, Color.blue, Color.cyan, Color.magenta};
     public bool ApplyColorToChildren;

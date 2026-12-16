@@ -544,7 +544,7 @@ namespace Unity.Netcode.RuntimeTests
         }
     }
 
-    internal class NetworkListTest : NetworkBehaviour
+    internal partial class NetworkListTest : NetworkBehaviour
     {
         public readonly NetworkList<int> TheList = new();
         public readonly NetworkList<StructUsedOnlyInNetworkList> TheStructList = new();

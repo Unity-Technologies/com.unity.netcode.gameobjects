@@ -2,7 +2,7 @@ using Unity.Netcode;
 
 namespace TestProject.RuntimeTests.Support
 {
-    public class NetworkVariableInitOnNetworkSpawn : NetworkBehaviour
+    public partial class NetworkVariableInitOnNetworkSpawn : NetworkBehaviour
     {
         public NetworkVariable<int> Variable = new NetworkVariable<int>();
         public static bool NetworkSpawnCalledOnServer;

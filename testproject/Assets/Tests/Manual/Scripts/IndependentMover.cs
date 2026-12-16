@@ -6,7 +6,7 @@ namespace TestProject.ManualTests
     /// <summary>
     /// Used with GenericObjects to randomly move them around
     /// </summary>
-    public class IndependentMover : NetworkBehaviour
+    public partial class IndependentMover : NetworkBehaviour
     {
         public static bool EnableVerboseDebug;
         private Vector3 m_Direction;

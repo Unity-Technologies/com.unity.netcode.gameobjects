@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 
 namespace TestProject.ManualTests
 {
-    public class ParentPlayerToInSceneNetworkObject : NetworkBehaviour
+    public partial class ParentPlayerToInSceneNetworkObject : NetworkBehaviour
     {
         public override void OnNetworkSpawn()
         {

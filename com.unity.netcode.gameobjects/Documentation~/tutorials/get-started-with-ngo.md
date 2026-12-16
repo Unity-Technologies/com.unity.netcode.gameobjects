@@ -267,7 +267,7 @@ Edit the `RpcTest.cs` script:
 using Unity.Netcode;
 using UnityEngine;
 
-public class RpcTest : NetworkBehaviour
+public partial class RpcTest : NetworkBehaviour
 {
     public override void OnNetworkSpawn()
     {
@@ -361,7 +361,7 @@ using UnityEngine;
 
 namespace HelloWorld
 {
-    public class HelloWorldPlayer : NetworkBehaviour
+    public partial class HelloWorldPlayer : NetworkBehaviour
     {
         public NetworkVariable<Vector3> Position = new NetworkVariable<Vector3>();
 
@@ -406,7 +406,7 @@ The `HelloWorldPlayer.cs` script adds some basic movement to the Hello World pro
 The `HelloWorldPlayer` class inherits from `Unity.Netcode`'s NetworkBehaviour instead of MonoBehaviour. This allows you to customize the networking code as you override what happens when the Player spawns.
 
 ```csharp
-public class HelloWorldPlayer : NetworkBehaviour
+public partial class HelloWorldPlayer : NetworkBehaviour
 ```
 
 For multiplayer games, every object runs on at least two machines: player one and player two. Because of this, you need to ensure both machines have the same behavior and have the correct information about the object. One of the instances that come into play then is to understand how the Player moves. Only one player controls how the Player object moves. The following code enforces this by validating if the machine running the code is the player's owner.
@@ -552,7 +552,7 @@ using System;
 using Unity.Netcode;
 using UnityEngine;
 
-public class NetworkTransformTest : NetworkBehaviour
+public partial class NetworkTransformTest : NetworkBehaviour
 {
     private void Update()
     {

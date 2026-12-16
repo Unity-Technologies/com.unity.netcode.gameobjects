@@ -27,7 +27,7 @@ namespace TestProject.RuntimeTests
             return false;
         }
 
-        internal class TestComponentHelper : NetworkBehaviour
+        internal partial class TestComponentHelper : NetworkBehaviour
         {
             internal class ChildInfo
             {

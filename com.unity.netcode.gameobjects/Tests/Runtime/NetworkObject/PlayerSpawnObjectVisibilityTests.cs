@@ -33,7 +33,7 @@ namespace Unity.Netcode.RuntimeTests
 
         public PlayerSpawnObjectVisibilityTests(HostOrServer hostOrServer) : base(hostOrServer) { }
 
-        public class PlayerVisibilityTestComponent : NetworkBehaviour
+        public partial class PlayerVisibilityTestComponent : NetworkBehaviour
         {
             public PlayerSpawnStages Stage;
 

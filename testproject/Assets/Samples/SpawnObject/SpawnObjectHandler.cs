@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-public class SpawnObjectHandler : NetworkBehaviour
+public partial class SpawnObjectHandler : NetworkBehaviour
 {
     public Button AutoSpawnObjectButton;
     public Button ManualSpawnObjectButton;

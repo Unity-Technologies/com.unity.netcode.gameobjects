@@ -300,7 +300,7 @@ namespace Unity.Netcode.RuntimeTests
         }
 
 
-        protected class TestNetworkBehaviour : NetworkBehaviour
+        protected partial class TestNetworkBehaviour : NetworkBehaviour
         {
             public bool ReceivedRPC;
             public bool TestVariableChanged;

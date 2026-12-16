@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace TestProject.ManualTests
 {
-    public class ChildObjectScript : NetworkBehaviour
+    public partial class ChildObjectScript : NetworkBehaviour
     {
         private bool m_WorldPositionStays;
         private NetworkObject m_LastParent;

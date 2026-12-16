@@ -45,7 +45,7 @@ namespace Unity.Netcode.RuntimeTests
             }
         }
 
-        internal class TestNetworkBehaviour : NetworkBehaviour
+        internal partial class TestNetworkBehaviour : NetworkBehaviour
         {
             // Use protected class so it doesn't look unused, and so it's tested.
             public NetworkBehaviour GetBehaviourAtId(ushort networkBehaviourId)

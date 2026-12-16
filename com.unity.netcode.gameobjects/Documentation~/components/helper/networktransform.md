@@ -258,7 +258,7 @@ Because a client-server network topology requires the server (or host) to spawn 
 using Unity.Netcode;
 using UnityEngine;
 
-public class ObjectSpawner : NetworkBehaviour
+public partial class ObjectSpawner : NetworkBehaviour
 {
     public NetworkObject ObjectToSpawn;
     // Consider the ParentObject as having already been spawned.

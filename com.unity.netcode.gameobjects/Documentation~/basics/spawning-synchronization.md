@@ -44,7 +44,7 @@ Below are two example scripts, one that handles spawning using the client-server
 /// attached to a fixed child node of the player.
 /// (i.e. like a hand node or the like)
 /// </summary>
-public class PlayerWeapon : NetworkBehaviour
+public partial class PlayerWeapon : NetworkBehaviour
 {
     // For example purposes, the projectile to spawn
     public GameObject Projectile;
@@ -100,7 +100,7 @@ public class PlayerWeapon : NetworkBehaviour
 /// attached to a fixed child node of the player.
 /// (i.e. like a hand node or the like)
 /// </summary>
-public class PlayerWeapon : NetworkBehaviour
+public partial class PlayerWeapon : NetworkBehaviour
 {
     // For example purposes, the projectile to spawn
     public GameObject Projectile;

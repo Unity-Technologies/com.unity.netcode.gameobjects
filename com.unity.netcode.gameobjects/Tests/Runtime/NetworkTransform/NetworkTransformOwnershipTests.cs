@@ -493,7 +493,7 @@ namespace Unity.Netcode.RuntimeTests
         /// <summary>
         /// NetworkTransformOwnershipTests helper behaviour
         /// </summary>
-        internal class VerifyObjectIsSpawnedOnClient : NetworkBehaviour
+        internal partial class VerifyObjectIsSpawnedOnClient : NetworkBehaviour
         {
             public static Dictionary<ulong, VerifyObjectIsSpawnedOnClient> NetworkManagerRelativeSpawnedObjects = new Dictionary<ulong, VerifyObjectIsSpawnedOnClient>();
 

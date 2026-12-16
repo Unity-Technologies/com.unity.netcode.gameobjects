@@ -9,7 +9,7 @@ namespace TestProject.ManualTests
     /// Helper class that builds 4 transform lists based on parent-child hierarchy
     /// for the <see cref="ParentingInSceneObjectsTests.InSceneNestedAutoSyncObjectTest"/>
     /// </summary>
-    public class ParentingAutoSyncManager : NetworkBehaviour
+    public partial class ParentingAutoSyncManager : NetworkBehaviour
     {
         public static ParentingAutoSyncManager AuthorityInstance;
         public static Dictionary<ulong, ParentingAutoSyncManager> ClientInstances = new Dictionary<ulong, ParentingAutoSyncManager>();

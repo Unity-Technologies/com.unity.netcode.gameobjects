@@ -6,7 +6,7 @@ namespace TestProject.ManualTests
     /// Only allows server to have the light enabled.
     /// Used for integration testing
     /// </summary>
-    public class NetworkLight : NetworkBehaviour
+    public partial class NetworkLight : NetworkBehaviour
     {
         public override void OnNetworkSpawn()
         {

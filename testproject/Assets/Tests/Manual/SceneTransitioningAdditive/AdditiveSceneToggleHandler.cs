@@ -11,7 +11,7 @@ using Unity.Netcode;
 
 namespace TestProject.ManualTests
 {
-    public class AdditiveSceneToggleHandler : NetworkBehaviour
+    public partial class AdditiveSceneToggleHandler : NetworkBehaviour
     {
         [SerializeField]
         private bool m_ActivateOnLoad = false;

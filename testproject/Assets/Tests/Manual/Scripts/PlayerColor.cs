@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TestProject.ManualTests
 {
-    public class PlayerColor : NetworkBehaviour
+    public partial class PlayerColor : NetworkBehaviour
     {
         private static Color[] s_Colors = { Color.red, Color.yellow, Color.green, Color.blue, Color.cyan, Color.magenta, Color.white };
         public bool ApplyColorToChildren;

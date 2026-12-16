@@ -7,11 +7,11 @@ using UnityEngine.TestTools;
 
 namespace Unity.Netcode.RuntimeTests
 {
-    internal class HiddenVariableTest : NetworkBehaviour
+    internal partial class HiddenVariableTest : NetworkBehaviour
     {
     }
 
-    internal class HiddenVariableObject : NetworkBehaviour
+    internal partial class HiddenVariableObject : NetworkBehaviour
     {
         public static List<NetworkObject> ClientInstancesSpawned = new List<NetworkObject>();
 

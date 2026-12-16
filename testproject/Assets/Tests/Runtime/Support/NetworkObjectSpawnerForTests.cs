@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TestProject.RuntimeTests
 {
-    internal class NetworkObjectSpawnerForTests : NetworkBehaviour
+    internal partial class NetworkObjectSpawnerForTests : NetworkBehaviour
     {
         internal static Dictionary<ulong, NetworkObjectSpawnerForTests> Instances = new Dictionary<ulong, NetworkObjectSpawnerForTests>();
 

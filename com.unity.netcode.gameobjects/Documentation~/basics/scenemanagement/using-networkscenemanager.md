@@ -55,7 +55,7 @@ In order to load a scene, there are four requirements:
 Imagine that you have an in-scene placed NetworkObject, let's call it "ProjectSceneManager", that handles your project's scene management using the `NetworkSceneManager` and you wanted your server to load a scene when the ProjectSceneManager is spawned.
 In its simplest form, it can look something like:
 ```csharp
-public class ProjectSceneManager : NetworkBehaviour
+public partial class ProjectSceneManager : NetworkBehaviour
 {
   /// INFO: You can remove the #if UNITY_EDITOR code segment and make SceneName public,
   /// but this code assures if the scene name changes you won't have to remember to
@@ -174,7 +174,7 @@ Below we are taking the previous scene loading example, the `ProjectSceneManager
 - Detect the scene event types associated with loading and unloading.
 
 ```csharp
-public class ProjectSceneManager : NetworkBehaviour
+public partial class ProjectSceneManager : NetworkBehaviour
 {
     /// INFO: You can remove the #if UNITY_EDITOR code segment and make SceneName public,
     /// but this code assures if the scene name changes you won't have to remember to

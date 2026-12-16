@@ -1,7 +1,7 @@
 using Unity.Netcode;
 using UnityEngine;
 
-public class GrabbableBall : NetworkBehaviour
+public partial class GrabbableBall : NetworkBehaviour
 {
     public float GrabDistance = 5.0f;
 

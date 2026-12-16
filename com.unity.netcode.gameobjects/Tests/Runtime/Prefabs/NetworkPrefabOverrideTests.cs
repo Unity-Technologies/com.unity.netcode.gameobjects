@@ -62,7 +62,7 @@ namespace Unity.Netcode.RuntimeTests
         }
 
 
-        internal class SpawnDespawnDestroyNotifications : NetworkBehaviour
+        internal partial class SpawnDespawnDestroyNotifications : NetworkBehaviour
         {
 
             public int Despawned { get; private set; }

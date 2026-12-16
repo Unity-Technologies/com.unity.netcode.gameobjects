@@ -30,7 +30,7 @@ namespace Unity.Netcode.RuntimeTests
         public static IEnumerable<TestFixtureData> TestDataSource() =>
             Enum.GetValues(typeof(HostOrServer)).OfType<HostOrServer>().Select(x => new TestFixtureData(x));
 
-        internal class ComponentA : NetworkBehaviour
+        internal partial class ComponentA : NetworkBehaviour
         {
             public NetworkVariable<int> PublicFieldA = new NetworkVariable<int>(1);
             protected NetworkVariable<int> m_ProtectedFieldA = new NetworkVariable<int>(2);

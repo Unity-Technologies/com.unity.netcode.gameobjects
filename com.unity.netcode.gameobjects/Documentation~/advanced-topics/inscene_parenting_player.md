@@ -23,7 +23,7 @@ Here is an example script that we recommend using to achieve this:
 ```csharp
 using Unity.Netcode;
 
-public class ParentPlayerToInSceneNetworkObject : NetworkBehaviour
+public partial class ParentPlayerToInSceneNetworkObject : NetworkBehaviour
 {
     public override void OnNetworkSpawn()
     {

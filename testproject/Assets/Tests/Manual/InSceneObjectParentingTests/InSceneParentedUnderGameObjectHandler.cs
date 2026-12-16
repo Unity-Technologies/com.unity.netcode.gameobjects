@@ -3,7 +3,7 @@ using Unity.Netcode;
 
 namespace TestProject.ManualTests
 {
-    public class InSceneParentedUnderGameObjectHandler : NetworkBehaviour
+    public partial class InSceneParentedUnderGameObjectHandler : NetworkBehaviour
     {
         public static List<InSceneParentedUnderGameObjectHandler> Instances = new List<InSceneParentedUnderGameObjectHandler>();
 

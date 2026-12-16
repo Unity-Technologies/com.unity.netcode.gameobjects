@@ -2160,8 +2160,8 @@ namespace Unity.Netcode.RuntimeTests
             Instances.Clear();
         }
 
-        public NetworkVariable<List<List<SerializableObject>>> ListCollectionServer = new NetworkVariable<List<List<SerializableObject>>>(new List<List<SerializableObject>>(), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-        public NetworkVariable<List<List<SerializableObject>>> ListCollectionOwner = new NetworkVariable<List<List<SerializableObject>>>(new List<List<SerializableObject>>(), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        [NonSerialized] public NetworkVariable<List<List<SerializableObject>>> ListCollectionServer = new NetworkVariable<List<List<SerializableObject>>>(new List<List<SerializableObject>>(), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        [NonSerialized] public NetworkVariable<List<List<SerializableObject>>> ListCollectionOwner = new NetworkVariable<List<List<SerializableObject>>>(new List<List<SerializableObject>>(), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         public NetworkVariable<List<List<SerializableObject>>> UninitializedNestedList;
 
         // This tracks what has changed per instance which is used to compare to all other instances
@@ -3296,7 +3296,7 @@ namespace Unity.Netcode.RuntimeTests
     #endregion
 
     #region BASE TEST COMPONENT HELPERS
-    internal class ListTestHelperBase : NetworkBehaviour
+    internal partial class ListTestHelperBase : NetworkBehaviour
     {
         protected static bool IsDebugMode { get; private set; }
 

@@ -103,7 +103,7 @@ namespace Unity.Netcode.RuntimeTests
             AssertOnTimeout(m_ValidationLogger.ToString());
         }
 
-        public class RpcProxyText : NetworkBehaviour
+        public partial class RpcProxyText : NetworkBehaviour
         {
             public List<ulong> ReceivedRpc = new List<ulong>();
 

@@ -33,7 +33,7 @@ Because distributed authority games share the simulation between each connected 
 The `HasAuthority` property, which is available on both NetworkObjects and NetworkBehaviours, is session-mode agnostic and works in both distributed authority and client-server contexts. It's recommended to use `HasAuthority` whenever you're working with individual objects, regardless of whether you're using a distributed authority or client-server topology.
 
 ```csharp
-public class MonsterAI : NetworkBehaviour
+public partial class MonsterAI : NetworkBehaviour
 {
     public override void OnNetworkSpawn()
     {

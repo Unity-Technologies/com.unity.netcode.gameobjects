@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace TestProject.ManualTests
 {
-    public class LerpVsSlerpControls : NetworkBehaviour
+    public partial class LerpVsSlerpControls : NetworkBehaviour
     {
         public Toggle UseSlerpPositionToggle;
         public Slider Slider;

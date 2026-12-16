@@ -23,7 +23,7 @@ namespace Unity.Netcode.RuntimeTests
     {
         protected override int NumberOfClients => 2;
 
-        public class DestroyTestComponent : NetworkBehaviour
+        public partial class DestroyTestComponent : NetworkBehaviour
         {
             public static List<string> ObjectsDestroyed = new List<string>();
 

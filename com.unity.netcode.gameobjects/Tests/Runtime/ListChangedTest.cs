@@ -6,12 +6,12 @@ using UnityEngine.TestTools;
 
 namespace Unity.Netcode.RuntimeTests
 {
-    internal class NetworkListChangedTestComponent : NetworkBehaviour
+    internal partial class NetworkListChangedTestComponent : NetworkBehaviour
     {
 
     }
 
-    internal class ListChangedObject : NetworkBehaviour
+    internal partial class ListChangedObject : NetworkBehaviour
     {
         public int ExpectedPreviousValue = 0;
         public int ExpectedValue = 0;

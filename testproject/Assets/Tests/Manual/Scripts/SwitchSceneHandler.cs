@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TestProject.ManualTests
 {
-    public class SwitchSceneHandler : NetworkBehaviour
+    public partial class SwitchSceneHandler : NetworkBehaviour
     {
         public static bool ExitingNow { get; internal set; }
 

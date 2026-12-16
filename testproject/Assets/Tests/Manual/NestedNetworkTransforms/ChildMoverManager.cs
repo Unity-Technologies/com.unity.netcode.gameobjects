@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TestProject.ManualTests
 {
-    public class ChildMoverManager : NetworkBehaviour
+    public partial class ChildMoverManager : NetworkBehaviour
     {
         public static bool StopMovement;
 

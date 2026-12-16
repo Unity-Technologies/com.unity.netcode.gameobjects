@@ -14,7 +14,7 @@ namespace Unity.Netcode.RuntimeTests
     /// Added to the hybrid prefab last, so its <see cref="NetworkBehaviour.NetworkBehaviourId"/> would change if the
     /// <see cref="NetworkTransform"/> or <see cref="NetworkRigidbody"/> were removed from the instance.
     /// </summary>
-    internal class HybridTrailingBehaviour : NetworkBehaviour
+    internal partial class HybridTrailingBehaviour : NetworkBehaviour
     {
     }
 

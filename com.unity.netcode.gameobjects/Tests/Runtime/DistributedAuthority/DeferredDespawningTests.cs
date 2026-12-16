@@ -106,7 +106,7 @@ namespace Unity.Netcode.RuntimeTests
     /// prefab driven by the authority. This repeats for the number specified in the integration
     /// test.
     /// </summary>
-    internal class DeferredDespawnDaisyChained : NetworkBehaviour
+    internal partial class DeferredDespawnDaisyChained : NetworkBehaviour
     {
         public static bool EnableVerbose;
         public static bool DestroyGameObject;

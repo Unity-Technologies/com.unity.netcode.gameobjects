@@ -14,7 +14,7 @@ There are two convenience wrappers which can be used to send a reference to a `N
 Here is an example of using NetworkObject reference to send a target NetworkObject over an RPC:
 
 ```csharp
-public class Weapon : NetworkBehaviour
+public partial class Weapon : NetworkBehaviour
 {
     public void ShootTarget(GameObject target)
     {
@@ -42,7 +42,7 @@ public class Weapon : NetworkBehaviour
 There are also implicit operators which convert from/to `NetworkObject/GameObject` which can be used to simplify code. For instance the above example can also be written in the following way:
 
 ```csharp
-public class Weapon : NetworkBehaviour
+public partial class Weapon : NetworkBehaviour
 {
     public void ShootTarget(GameObject target)
     {
@@ -65,12 +65,12 @@ public class Weapon : NetworkBehaviour
 `NetworkBehaviourReference` works similar to `NetworkObjectReference` but is used to reference a specific NetworkBehaviour component on a spawned NetworkObject.
 
 ```cs
-public class Health : NetworkBehaviour
+public partial class Health : NetworkBehaviour
 {
     public NetworkVariable<int> Health = new NetworkVariable<int>();
 }
 
-public class Weapon : NetworkBehaviour
+public partial class Weapon : NetworkBehaviour
 {
     public void ShootTarget(GameObject target)
     {

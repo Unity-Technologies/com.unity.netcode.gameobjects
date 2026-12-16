@@ -204,7 +204,7 @@ namespace Unity.Netcode.Components
     /// </summary>
     [AddComponentMenu("Netcode/Network Animator")]
     [HelpURL(HelpUrls.NetworkAnimator)]
-    public class NetworkAnimator : NetworkBehaviour, ISerializationCallbackReceiver
+    public partial class NetworkAnimator : NetworkBehaviour, ISerializationCallbackReceiver
     {
 #if UNITY_EDITOR
         [HideInInspector]

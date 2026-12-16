@@ -13,7 +13,7 @@ namespace Unity.Netcode.RuntimeTests
     [TestFixture(NetworkTopologyTypes.ClientServer)]
     internal class NetworkObjectOwnershipPropertiesTests : NetcodeIntegrationTest
     {
-        private class DummyNetworkBehaviour : NetworkBehaviour
+        private partial class DummyNetworkBehaviour : NetworkBehaviour
         {
 
         }

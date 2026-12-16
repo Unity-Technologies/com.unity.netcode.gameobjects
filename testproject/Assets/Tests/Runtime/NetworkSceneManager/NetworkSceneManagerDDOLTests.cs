@@ -138,7 +138,7 @@ namespace TestProject.RuntimeTests
             networkObject.Despawn();
         }
 
-        public class DDOLBehaviour : NetworkBehaviour
+        public partial class DDOLBehaviour : NetworkBehaviour
         {
             public void MoveToDDOL()
             {

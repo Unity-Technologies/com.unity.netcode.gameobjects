@@ -102,7 +102,7 @@ NetworkManager and NetworkBehaviour both provide reference to a field called `Rp
 The `RpcTarget` object is shared by all `NetworkBehaviours` attached to a given NetworkManager, so you can get access to this via any NetworkBehaviour or via the NetworkManager object itself.
 
 ```csharp
-public class SomeNetworkBehaviour : NetworkBehaviour
+public partial class SomeNetworkBehaviour : NetworkBehaviour
 {
     [Rpc(SendTo.Server, AllowTargetOverride = true)]
     public void SomeRpc(int serializedParameter1, float serializedParameter2, RpcParams rpcParams)

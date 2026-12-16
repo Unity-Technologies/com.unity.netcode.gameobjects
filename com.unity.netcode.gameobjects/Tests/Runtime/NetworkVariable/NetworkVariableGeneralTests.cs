@@ -31,7 +31,7 @@ namespace Unity.Netcode.RuntimeTests
         private GameObject m_PrefabToSpawn;
         private GeneralNetVarTest m_AuthorityNetVarTest;
 
-        internal class GeneralNetVarTest : NetworkBehaviour
+        internal partial class GeneralNetVarTest : NetworkBehaviour
         {
             /// <summary>
             /// NetworkVariable that is set by the authority during spawn.

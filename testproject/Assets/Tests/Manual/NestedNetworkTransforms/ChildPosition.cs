@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace TestProject.ManualTests
 {
-    public class ChildPosition : NetworkBehaviour
+    public partial class ChildPosition : NetworkBehaviour
     {
         public Text ChildText;
         public GameObject Child;

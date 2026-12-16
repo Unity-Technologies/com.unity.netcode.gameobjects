@@ -12,7 +12,7 @@ using Unity.Netcode.Components;
 /// Primarily, the <see cref="AttachableNode"/> can be used as it is or can be extended to perform additional
 /// logical operations when something attaches to or detaches from the <see cref="AttachableNode"/> instance.
 /// </remarks>
-public class AttachableNode : NetworkBehaviour
+public partial class AttachableNode : NetworkBehaviour
 {
     /// <summary>
     /// Returns true if the <see cref="AttachableNode"/> instance has one or more attached <see cref="AttachableBehaviour"/> components.

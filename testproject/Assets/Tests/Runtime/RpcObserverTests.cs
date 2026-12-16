@@ -233,7 +233,7 @@ namespace TestProject.RuntimeTests
     /// <summary>
     /// Test prefab component used with RpcObserverTests
     /// </summary>
-    public class RpcObserverObject : NetworkBehaviour
+    public partial class RpcObserverObject : NetworkBehaviour
     {
         public readonly List<ulong> ObserversThatReceivedRPC = new List<ulong>();
 

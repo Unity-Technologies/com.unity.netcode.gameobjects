@@ -9,7 +9,7 @@ namespace Unity.Netcode.RuntimeTests
 {
     internal class AddNetworkPrefabTest : NetcodeIntegrationTest
     {
-        internal class EmptyComponent : NetworkBehaviour
+        internal partial class EmptyComponent : NetworkBehaviour
         {
 
         }

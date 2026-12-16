@@ -3,7 +3,7 @@ using Unity.Netcode;
 
 namespace DefaultNamespace
 {
-    public class AddressableTestScript : NetworkBehaviour
+    public partial class AddressableTestScript : NetworkBehaviour
     {
         public int AnIntVal;
         public string AStringVal;

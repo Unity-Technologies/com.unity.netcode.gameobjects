@@ -7,7 +7,7 @@ using Random = UnityEngine.Random;
 
 namespace TestProject.ManualTests
 {
-    public class InSceneParentChildHandler : NetworkBehaviour
+    public partial class InSceneParentChildHandler : NetworkBehaviour
     {
         public static InSceneParentChildHandler AuthorityRootParent;
         public static bool EnableVerboseDebug = true;

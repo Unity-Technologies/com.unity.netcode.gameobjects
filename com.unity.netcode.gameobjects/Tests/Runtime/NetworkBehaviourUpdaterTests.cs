@@ -11,7 +11,7 @@ namespace Unity.Netcode.RuntimeTests
     /// <summary>
     /// This is a refactor of the original test's NetworkBehaviour INetVarInfo derived NetworkBehaviours
     /// </summary>
-    internal class NetVarContainer : NetworkBehaviour
+    internal partial class NetVarContainer : NetworkBehaviour
     {
         public enum NetVarsToCheck
         {

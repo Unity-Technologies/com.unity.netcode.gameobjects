@@ -67,7 +67,7 @@ namespace Unity.Netcode.RuntimeTests
         }
     }
 
-    internal class ExampleTestComponent : NetworkBehaviour
+    internal partial class ExampleTestComponent : NetworkBehaviour
     {
     }
 
@@ -109,7 +109,7 @@ namespace Unity.Netcode.RuntimeTests
         }
     }
 
-    internal class SpawnTest : NetworkBehaviour
+    internal partial class SpawnTest : NetworkBehaviour
     {
         public static int TotalSpawned;
         public override void OnNetworkSpawn() { TotalSpawned++; }

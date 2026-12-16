@@ -7,7 +7,7 @@ using UnityEngine.TestTools;
 
 namespace Unity.Netcode.RuntimeTests
 {
-    internal class NetworkVariableTraitsComponent : NetworkBehaviour
+    internal partial class NetworkVariableTraitsComponent : NetworkBehaviour
     {
         public NetworkVariable<float> TheVariable = new NetworkVariable<float>();
         public NetworkVariable<float> AnotherVariable = new NetworkVariable<float>();

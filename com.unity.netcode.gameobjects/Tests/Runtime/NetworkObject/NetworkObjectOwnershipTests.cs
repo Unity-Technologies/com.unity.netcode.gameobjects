@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 
 namespace Unity.Netcode.RuntimeTests
 {
-    internal class NetworkObjectOwnershipComponent : NetworkBehaviour
+    internal partial class NetworkObjectOwnershipComponent : NetworkBehaviour
     {
         public static Dictionary<ulong, NetworkObjectOwnershipComponent> SpawnedInstances = new Dictionary<ulong, NetworkObjectOwnershipComponent>();
 

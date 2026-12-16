@@ -338,7 +338,7 @@ namespace Unity.Netcode.RuntimeTests
         /// This keeps track of each clients perspective of which NetworkObjects are owned by which client.
         /// It is used to validate that all clients are in synch with ownership updates.
         /// </summary>
-        internal class DistributeObjectsTestHelper : NetworkBehaviour
+        internal partial class DistributeObjectsTestHelper : NetworkBehaviour
         {
             /// <summary>
             /// [Client Context][Client Owners][NetworkObjectId][NetworkObject]

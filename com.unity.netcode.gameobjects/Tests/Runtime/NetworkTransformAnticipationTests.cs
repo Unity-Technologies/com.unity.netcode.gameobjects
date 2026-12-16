@@ -11,7 +11,7 @@ using Vector3 = UnityEngine.Vector3;
 
 namespace Unity.Netcode.RuntimeTests
 {
-    internal class NetworkTransformAnticipationComponent : NetworkBehaviour
+    internal partial class NetworkTransformAnticipationComponent : NetworkBehaviour
     {
         [Rpc(SendTo.Server)]
         public void MoveRpc(Vector3 newPosition)

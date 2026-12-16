@@ -25,7 +25,7 @@ namespace Unity.Netcode.RuntimeTests
     /// <summary>
     /// Used to help track instances of any child derived class
     /// </summary>
-    internal class WorkingUserNetworkVariableComponentBase : NetworkBehaviour
+    internal partial class WorkingUserNetworkVariableComponentBase : NetworkBehaviour
     {
         private static Dictionary<ulong, WorkingUserNetworkVariableComponentBase> s_Instances = new Dictionary<ulong, WorkingUserNetworkVariableComponentBase>();
 
@@ -77,7 +77,7 @@ namespace Unity.Netcode.RuntimeTests
     {
         public NetworkVariable<MyTypeTwo> NetworkVariable = new NetworkVariable<MyTypeTwo>();
     }
-    internal class NonWorkingUserNetworkVariableComponent : NetworkBehaviour
+    internal partial class NonWorkingUserNetworkVariableComponent : NetworkBehaviour
     {
         public NetworkVariable<MyTypeThree> NetworkVariable = new NetworkVariable<MyTypeThree>();
     }
@@ -260,4 +260,3 @@ namespace Unity.Netcode.RuntimeTests
         }
     }
 }
-

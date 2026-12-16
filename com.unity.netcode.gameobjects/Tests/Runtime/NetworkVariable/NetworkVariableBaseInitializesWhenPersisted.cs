@@ -173,7 +173,7 @@ namespace Unity.Netcode.RuntimeTests
         /// Test NetworkBehaviour that updates a NetworkVariable and tracks the time between
         /// spawn and when the NetworkVariable is updated.
         /// </summary>
-        public class TestBehaviour : NetworkBehaviour
+        public partial class TestBehaviour : NetworkBehaviour
         {
             public NetworkVariable<int> TestNetworkVariable = new NetworkVariable<int>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 

@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// A general object used for pooling purposes
 /// </summary>
-public class GenericPooledObjectBehaviour : NetworkBehaviour
+public partial class GenericPooledObjectBehaviour : NetworkBehaviour
 {
     [SerializeField]
     [Tooltip("This will make the spawned objects move around randomly.  !Caution! You can generate a lot of objects this way!")]

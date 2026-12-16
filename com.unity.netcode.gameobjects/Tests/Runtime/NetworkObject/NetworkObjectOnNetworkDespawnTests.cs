@@ -41,7 +41,7 @@ namespace Unity.Netcode.RuntimeTests
         {
         }
 
-        internal class OnNetworkDespawnTestComponent : NetworkBehaviour
+        internal partial class OnNetworkDespawnTestComponent : NetworkBehaviour
         {
             public bool OnNetworkDespawnCalled { get; internal set; }
 

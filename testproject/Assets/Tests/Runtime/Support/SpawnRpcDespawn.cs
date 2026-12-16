@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TestProject.RuntimeTests.Support
 {
-    public class SpawnRpcDespawn : NetworkBehaviour, INetworkUpdateSystem
+    public partial class SpawnRpcDespawn : NetworkBehaviour, INetworkUpdateSystem
     {
         public static bool VerboseLogging;
         private static NetworkUpdateStage s_TestStage;

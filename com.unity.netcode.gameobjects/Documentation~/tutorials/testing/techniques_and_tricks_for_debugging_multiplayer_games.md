@@ -38,7 +38,7 @@ Sometimes it's useful to have visual feedback that shows a specific direction, v
 ```csharp
 using UnityEngine;
 using Unity.Netcode;
-public class NetcodeEnabledLineRenderer : NetworkBehaviour
+public partial class NetcodeEnabledLineRenderer : NetworkBehaviour
 {
     private LineRenderer m_LineRenderer;
     private Vector3[] m_Positions;

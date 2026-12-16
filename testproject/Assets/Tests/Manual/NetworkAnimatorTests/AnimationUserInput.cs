@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Tests.Manual.NetworkAnimatorTests
 {
-    public class AnimationUserInput : NetworkBehaviour
+    public partial class AnimationUserInput : NetworkBehaviour
     {
         private List<AnimatedCubeController> m_Controllers = new List<AnimatedCubeController>();
         // Start is called before the first frame update

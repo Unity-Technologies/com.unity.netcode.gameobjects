@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace TestProject.RuntimeTests
 {
-    public class AnimatorTestHelper : NetworkBehaviour
+    public partial class AnimatorTestHelper : NetworkBehaviour
     {
         public static AnimatorTestHelper ServerSideInstance { get; private set; }
 

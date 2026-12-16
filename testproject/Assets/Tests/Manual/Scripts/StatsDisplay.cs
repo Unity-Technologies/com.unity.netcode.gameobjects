@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace TestProject.ManualTests
 {
-    public class StatsDisplay : NetworkBehaviour
+    public partial class StatsDisplay : NetworkBehaviour
     {
         [SerializeField]
         private GameObject m_ClientServerToggle;

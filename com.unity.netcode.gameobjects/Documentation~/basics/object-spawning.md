@@ -143,7 +143,7 @@ This type of dynamically spawned `NetworkObject` is typically a simple wrapper c
 using Unity.Netcode;
 using UnityEngine;
 
-public class NonPooledDynamicSpawner : NetworkBehaviour
+public partial class NonPooledDynamicSpawner : NetworkBehaviour
 {
     public GameObject PrefabToSpawn;
     public bool DestroyWithSpawner;
@@ -201,7 +201,7 @@ using System.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
-public class SinglePooledDynamicSpawner : NetworkBehaviour, INetworkPrefabInstanceHandler
+public partial class SinglePooledDynamicSpawner : NetworkBehaviour, INetworkPrefabInstanceHandler
 {
     public GameObject PrefabToSpawn;
     public bool SpawnPrefabAutomatically;

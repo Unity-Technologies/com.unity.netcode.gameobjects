@@ -16,7 +16,7 @@ namespace Unity.Netcode.RuntimeTests
 
         private HostAndClientPrefabHandler m_HostAndClientPrefabHandler;
 
-        public class EmptyNetworkBehaviour : NetworkBehaviour { }
+        public partial class EmptyNetworkBehaviour : NetworkBehaviour { }
 
         /// <summary>
         /// PrefabHandler that tracks and separates the client GameObject from the host GameObject.

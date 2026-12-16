@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 namespace Unity.Netcode.RuntimeTests
 {
-    internal class DisconnectReasonObject : NetworkBehaviour
+    internal partial class DisconnectReasonObject : NetworkBehaviour
     {
 
     }

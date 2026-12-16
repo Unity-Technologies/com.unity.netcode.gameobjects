@@ -78,7 +78,7 @@ namespace Unity.Netcode.RuntimeTests
             NetworkVariableWritePermission writePerm = DefaultWritePerm) : base(readPerm, writePerm) { }
         }
 
-        internal class DummyNetBehaviour : NetworkBehaviour
+        internal partial class DummyNetBehaviour : NetworkBehaviour
         {
             public static bool DistributedAuthority;
             internal DummyNetVar NetVar;

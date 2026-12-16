@@ -26,7 +26,7 @@ namespace Unity.Netcode.Components
     /// - When attaching, the <see cref="AttachableNode"/>'s <see cref="AttachableNode.OnAttached(AttachableBehaviour)"/> is invoked just before the <see cref="OnAttachStateChanged"/> is invoked with the <see cref="AttachState.Attached"/> state.<br />
     /// - When detaching, the <see cref="AttachableNode"/>'s <see cref="AttachableNode.OnDetached(AttachableBehaviour)"/> is invoked right after the <see cref="OnAttachStateChanged"/> is invoked with the <see cref="AttachState.Detached"/> notification.<br />
     /// </remarks>
-    public class AttachableBehaviour : NetworkBehaviour
+    public partial class AttachableBehaviour : NetworkBehaviour
     {
         [Serializable]
         internal class ComponentControllerEntry

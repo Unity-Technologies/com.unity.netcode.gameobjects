@@ -58,7 +58,7 @@ public abstract class NetworkPrefabInstanceHandlerWithData<T> : INetworkPrefabIn
 Once you've [created a prefab handler](#create-a-prefab-handler), whether by implementing or deriving, you need to register any new instance of that handler with the network prefab handler system using `NetworkManager.PrefabHandler.AddHandler`. Prefab handlers are registered against a NetworkObject's [GlobalObjectIdHash](../components/core/networkobject.md#using-networkobjects).
 
 ```csharp
-public class GameManager : NetworkBehaviour
+public partial class GameManager : NetworkBehaviour
 {
     [SerializeField] private GameObject prefabToSpawn;
 
@@ -115,7 +115,7 @@ There are easier ways to synchronize the color of MeshRenderer instances across 
 /// <summary>
 /// Add to an in-scene placed <see cref="NetworkObject"/>.
 /// </summary>
-public class SpawnPrefabWithColor : NetworkBehaviour
+public partial class SpawnPrefabWithColor : NetworkBehaviour
 {
     /// <summary>
     /// The network prefab used to register the <see cref="SpawnWithDataSystem"/> handler.

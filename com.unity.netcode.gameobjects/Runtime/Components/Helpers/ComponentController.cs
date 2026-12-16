@@ -23,7 +23,7 @@ namespace Unity.Netcode.Components
     /// - Use <see cref="SetEnabled(bool)"/> to change the enabled state and have the change applied to all components this <see cref="ComponentController"/> is synchronizing.<br />
     /// It is encouraged to create custom derived versions of this class to provide any additional functionality required for your project specific needs.
     /// </remarks>
-    public class ComponentController : NetworkBehaviour
+    public partial class ComponentController : NetworkBehaviour
     {
         /// <summary>
         /// This is a serializable contianer class for <see cref="ComponentController"/> entries.

@@ -9,7 +9,7 @@ namespace TestProject.ManualTests
     /// Used for manually testing spawning and despawning in-scene
     /// placed NetworkObjects
     /// </summary>
-    public class DespawnInSceneNetworkObject : NetworkBehaviour
+    public partial class DespawnInSceneNetworkObject : NetworkBehaviour
     {
         [Tooltip("When set, the server will despawn the NetworkObject upon its first spawn.")]
         public bool StartDespawned;

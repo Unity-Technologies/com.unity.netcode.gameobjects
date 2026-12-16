@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 
 namespace TestProject.RuntimeTests
 {
-    public class ParentDynamicUnderInScenePlacedHelper : NetworkBehaviour
+    public partial class ParentDynamicUnderInScenePlacedHelper : NetworkBehaviour
     {
         public static Dictionary<ulong, NetworkObject> Instances = new Dictionary<ulong, NetworkObject>();
         public override void OnNetworkSpawn()

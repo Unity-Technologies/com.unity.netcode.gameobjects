@@ -44,7 +44,7 @@ Using `SpawnWithOwnership` and then editing the NetworkObject locally means that
 If you want to spawn a NetworkObject for another client and then immediately make adjustments to that NetworkObject, it's recommended to use the `Spawn` method. After adjusting, the spawn authority can immediately follow with a call to `ChangeOwnership`.
 
 ```csharp
-public class BreakableSpawner : NetworkBehaviour
+public partial class BreakableSpawner : NetworkBehaviour
 {
     private GameObject breakablePrefab;
 
@@ -61,7 +61,7 @@ public class BreakableSpawner : NetworkBehaviour
     }
 }
 
-public class Breakable : NetworkBehaviour
+public partial class Breakable : NetworkBehaviour
 {
     // Note: This NetworkVariable is owner authoritative
     public NetworkVariable<int> RemainingHealth = new NetworkVariable<int>(writePerm: NetworkVariableWritePermission.Owner);
@@ -157,7 +157,7 @@ When a non-authoritative game client calls `ChangeOwnership`, the ownership chan
 /*
 * When the NetworkObject's permissions includes the OwnershipPermissions.Transferrable flag.
 */
-public class ChangeOwnershipBehaviour : NetworkBehaviour
+public partial class ChangeOwnershipBehaviour : NetworkBehaviour
 {
     public override void OnNetworkSpawn()
     {
@@ -211,7 +211,7 @@ By default, any requests for ownership will automatically be approved. To contro
 /*
 * When the NetworkObject's permissions includes the OwnershipPermissions.RequestRequired flag.
 */
-public class RequestableOwnershipBehaviour : NetworkBehaviour
+public partial class RequestableOwnershipBehaviour : NetworkBehaviour
 {
     public override void OnNetworkSpawn()
     {

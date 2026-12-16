@@ -12,7 +12,7 @@ namespace Unity.Netcode.Components
     [RequireComponent(typeof(Rigidbody))]
     [AddComponentMenu("Netcode/Network Rigidbody")]
     [HelpURL(HelpUrls.NetworkRigidbody)]
-    public class NetworkRigidbody : NetworkRigidbodyBase
+    public partial class NetworkRigidbody : NetworkRigidbodyBase
     {
 
         public Rigidbody Rigidbody => m_InternalRigidbody;

@@ -8,7 +8,7 @@ namespace TestProject.ManualTests
     /// <summary>
     /// Used with GenericObjects to randomly move them around
     /// </summary>
-    public class RandomMovement : NetworkBehaviour, IPlayerMovement
+    public partial class RandomMovement : NetworkBehaviour, IPlayerMovement
     {
         private Vector3 m_Direction;
         private Rigidbody m_Rigidbody;

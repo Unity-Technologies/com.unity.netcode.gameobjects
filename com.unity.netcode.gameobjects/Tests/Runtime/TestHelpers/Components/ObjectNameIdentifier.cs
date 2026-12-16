@@ -7,7 +7,7 @@ namespace Unity.Netcode.TestHelpers.Runtime
     /// objects in order to simplify finding a specific instance.
     /// <see cref="NetcodeIntegrationTest"/>
     /// </summary>
-    public class ObjectNameIdentifier : NetworkBehaviour
+    public partial class ObjectNameIdentifier : NetworkBehaviour
     {
         private ulong m_RegisteredLocalClientId;
         private ulong m_CurrentNetworkObjectId;

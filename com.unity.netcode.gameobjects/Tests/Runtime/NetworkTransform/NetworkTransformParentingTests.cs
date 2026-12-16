@@ -15,7 +15,7 @@ namespace Unity.Netcode.RuntimeTests
         /// The child object should always be at {0,0,0} local space, while the parent object moves around.
         /// This NetworkBehaviour tests that parenting to a moving object works as expected.
         /// </summary>
-        internal class PlayerSpawner : NetworkBehaviour
+        internal partial class PlayerSpawner : NetworkBehaviour
         {
             /// <summary>
             /// Prefab for the player

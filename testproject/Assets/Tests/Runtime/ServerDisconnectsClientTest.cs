@@ -36,7 +36,7 @@ namespace TestProject.RuntimeTests
             yield return WaitForConditionOrTimeOut(() => !m_ClientNetworkManagers[0].IsConnectedClient && !m_ClientNetworkManagers[0].IsListening);
             Assert.IsFalse(s_GlobalTimeoutHelper.TimedOut, "Timed out waiting for client to disconnect!");
         }
-        public class ClientSendRpcUponDisconnect : NetworkBehaviour
+        public partial class ClientSendRpcUponDisconnect : NetworkBehaviour
         {
             public override void OnNetworkSpawn()
             {

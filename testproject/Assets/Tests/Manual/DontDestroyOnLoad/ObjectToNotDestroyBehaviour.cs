@@ -7,7 +7,7 @@ namespace TestProject.ManualTests
     /// <summary>
     /// This will move itself into the DontDestroyOnLoadScene when instantiated
     /// </summary>
-    public class ObjectToNotDestroyBehaviour : NetworkBehaviour
+    public partial class ObjectToNotDestroyBehaviour : NetworkBehaviour
     {
         public static bool VerboseDebug;
 

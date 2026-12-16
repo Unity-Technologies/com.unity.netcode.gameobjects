@@ -1,3 +1,8 @@
+
+using ConstexprLib;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 #pragma warning disable IDE0005
 using System;
 using System.Collections.Generic;
@@ -7,6 +12,7 @@ using System.Runtime.CompilerServices;
 #endif
 using UnityEngine;
 #pragma warning restore IDE0005
+
 
 namespace Unity.Netcode
 {
@@ -28,7 +34,7 @@ namespace Unity.Netcode
     /// <summary>
     /// The base class to override to write network code. Inherits MonoBehaviour.
     /// </summary>
-    public abstract class NetworkBehaviour : MonoBehaviour
+    public abstract partial class NetworkBehaviour : MonoBehaviour
     {
 #if UNITY_EDITOR
         [HideInInspector]
@@ -1805,5 +1811,107 @@ namespace Unity.Netcode
                 networkVar.Dispose();
             }
         }
+
+        #region NetworkBehaviour Constexpr
+        /*
+         * [InitializeOnLoadMethod]
+           internal static void InitializeSerialization()
+           {
+           	    NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedByMemcpy<bool>();
+           	    NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<bool>();
+           }
+
+           if(Constexpr.IsInstance<Constexpr.DynamicTypePlaceholder.Param_0, INetworkSerializableByMemcpy>())
+
+           if(Constexpr.IsInstance(field.Value, out INetworkSerializableByMemcpy _))
+         */
+
+        [Constexpr(GeneratedVisibility.Private), StaticVirtual]
+        private void Make_NetworkVariableInitialization()
+        {
+            Constexpr.AddAttribute<RuntimeInitializeOnLoadMethodAttribute>();
+#if UNITY_EDITOR
+            Constexpr.AddAttribute<InitializeOnLoadMethodAttribute>();
+#endif
+            foreach (var field in Constexpr.GetFields<NetworkVariable<Constexpr.Any>>())
+            {
+                if (Constexpr.IsInstance<Constexpr.DynamicTypePlaceholder.Param_0, List<Constexpr.Any>>())
+                {
+                    NetworkVariableSerializationTypedInitializers.InitializeSerializer_List<Constexpr.DynamicTypePlaceholder.Param_0>();
+                    NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_List<Constexpr.DynamicTypePlaceholder.Param_0>();
+                }
+                if (Constexpr.IsUnmanaged(field.Value, out var asUnmanaged))
+                {
+                    if (Constexpr.IsInstance<Constexpr.DynamicTypePlaceholder.Param_0, INetworkSerializeByMemcpy>()
+                        || Constexpr.IsEnum<Constexpr.DynamicTypePlaceholder.Param_0>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, bool>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, byte>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, sbyte>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, char>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, decimal>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, double>() // IsFloatingPoint
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, float>() // IsFloatingPoint
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, Vector2>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, Vector3>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, Vector2Int>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, Vector3Int>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, Vector4>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, Quaternion>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, Pose>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, Color>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, Color32>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, Ray>()
+                        || Constexpr.AreSame<Constexpr.DynamicTypePlaceholder.Param_0, Ray2D>())
+                    {
+                        NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedByMemcpy<Constexpr.DynamicTypePlaceholder.Param_0>();
+                    }
+                    else if (Constexpr.IsInstance<Constexpr.DynamicTypePlaceholder.Param_0, INetworkSerializable>())
+                    {
+                        Constexpr.Emit("NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<{paramtypeof(field, 0)}>();");
+                    }
+                    else if (Constexpr.IsInstance<Constexpr.DynamicTypePlaceholder.Param_0, IUTF8Bytes>() && Constexpr.IsInstance<Constexpr.DynamicTypePlaceholder.Param_0, INativeList<byte>>())
+                    {
+                        Constexpr.Emit("NetworkVariableSerializationTypedInitializers.InitializeSerializer_FixedString<{paramtypeof(field, 0)}>();");
+                    }
+
+                    if (Constexpr.IsInstance<Constexpr.DynamicTypePlaceholder.Param_0, IEquatable<Constexpr.DynamicTypePlaceholder.Param_0>>())
+                    {
+                        Constexpr.Emit("NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<{paramtypeof(field, 0)}>();");
+                    }
+                    else
+                    {
+                        NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedValueEquals<Constexpr.DynamicTypePlaceholder.Param_0>();
+                    }
+                }
+                else
+                {
+                    if (Constexpr.IsInstance<Constexpr.DynamicTypePlaceholder.Param_0, INetworkSerializable>())
+                    {
+                        if (Constexpr.HasConstructor<Constexpr.DynamicTypePlaceholder.Param_0, Constexpr.NoParams>())
+                        {
+                            Constexpr.Emit("NetworkVariableSerializationTypedInitializers.InitializeSerializer_ManagedINetworkSerializable<{paramtypeof(field, 0)}>();");
+                        }
+                        else
+                        {
+                            Constexpr.Error("{paramtypeof(field,0)} cannot be used in a network variable - Managed {nameof(INetworkSerializable)} instances must meet the `new()` (default empty constructor) constraint.\"");
+                        }
+                    }
+
+                    if (Constexpr.IsInstance<Constexpr.DynamicTypePlaceholder.Param_0, IEquatable<Constexpr.DynamicTypePlaceholder.Param_0>>())
+                    {
+                        Constexpr.Emit("NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_ManagedIEquatable<{paramtypeof(field, 0)}>();");
+                    }
+                    else
+                    {
+                        Constexpr.Error("{paramtypeof(field,0)}: Managed type in NetworkVariable must implement IEquatable<{paramtypeof(field,0)}>.");
+                    }
+                }
+
+            }
+
+        }
+
+
+        #endregion // NetworkBehaviour Constexpr
     }
 }

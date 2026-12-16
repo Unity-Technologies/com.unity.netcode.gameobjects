@@ -179,7 +179,7 @@ namespace Unity.Netcode.RuntimeTests
     /// Covers the local NetworkVariable's OnValueChanged functionality (i.e. when a specific type changes do we get a notification?)
     /// This was built as a NetworkBehaviour for further client-server unit testing patterns when this capability is available.
     /// </summary>
-    internal class NetworkVariableTestComponent : NetworkBehaviour
+    internal partial class NetworkVariableTestComponent : NetworkBehaviour
     {
         private NetworkVariable<bool> m_NetworkVariableBool = new NetworkVariable<bool>();
         private NetworkVariable<byte> m_NetworkVariableByte = new NetworkVariable<byte>();

@@ -130,7 +130,7 @@ public class UnnamedStringMessageHandler : CustomUnnamedMessageHandler<string>
 /// A templated class to handle sending different data types
 /// per unique unnamed message type/child derived class.
 /// </summary>
-public class CustomUnnamedMessageHandler<T> : NetworkBehaviour
+public partial class CustomUnnamedMessageHandler<T> : NetworkBehaviour
 {
     /// <summary>
     /// Since there is no unique way to identify unnamed messages,
@@ -210,7 +210,7 @@ using System;
 using UnityEngine;
 using Unity.Collections;
 using Unity.Netcode;
-public class CustomNamedMessageHandler : NetworkBehaviour
+public partial class CustomNamedMessageHandler : NetworkBehaviour
 {
     [Tooltip("The name identifier used for this custom message handler.")]
     public string MessageName = "MyCustomNamedMessage";

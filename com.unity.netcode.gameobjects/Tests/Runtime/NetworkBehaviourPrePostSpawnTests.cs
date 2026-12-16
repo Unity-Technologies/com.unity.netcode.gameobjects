@@ -43,7 +43,7 @@ namespace Unity.Netcode.RuntimeTests
             base.OnServerAndClientsCreated();
         }
 
-        internal class NetworkBehaviourPreSpawn : NetworkBehaviour
+        internal partial class NetworkBehaviourPreSpawn : NetworkBehaviour
         {
             public static int ValueToSet;
             public bool OnNetworkPreSpawnCalled;
@@ -73,7 +73,7 @@ namespace Unity.Netcode.RuntimeTests
             }
         }
 
-        internal class NetworkBehaviourPostSpawn : NetworkBehaviour
+        internal partial class NetworkBehaviourPostSpawn : NetworkBehaviour
         {
             public bool OnNetworkPostSpawnCalled;
 

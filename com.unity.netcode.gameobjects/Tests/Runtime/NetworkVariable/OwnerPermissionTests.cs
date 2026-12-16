@@ -6,7 +6,7 @@ using UnityEngine.TestTools;
 
 namespace Unity.Netcode.RuntimeTests
 {
-    internal class OwnerPermissionObject : NetworkBehaviour
+    internal partial class OwnerPermissionObject : NetworkBehaviour
     {
         // indexed by [object, machine]
         public static OwnerPermissionObject[,] Objects = new OwnerPermissionObject[3, 3];

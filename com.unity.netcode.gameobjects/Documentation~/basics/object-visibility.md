@@ -8,7 +8,7 @@ One way to determine visibility is to assign a callback to `NetworkObject.CheckO
 
 ### CheckObjectVisibility Callback Example
 ```csharp
-public class VisibilityCheckExample : NetworkBehaviour
+public partial class VisibilityCheckExample : NetworkBehaviour
 {
     public bool ContinuallyCheckVisibility = true;
     public float VisibilityDistance = 5.0f;

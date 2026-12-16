@@ -84,7 +84,7 @@ namespace Unity.Netcode.RuntimeTests
         /// This invokes the RPC on the <see cref="SecondNetworkBehaviour"/>
         /// during <see cref="NetworkBehaviour.OnNetworkSpawn"/>.
         /// </summary>
-        public class FirstNetworkBehaviour : NetworkBehaviour
+        public partial class FirstNetworkBehaviour : NetworkBehaviour
         {
             public SecondNetworkBehaviour SecondNetworkBehaviour;
 
@@ -101,7 +101,7 @@ namespace Unity.Netcode.RuntimeTests
             }
         }
 
-        public class SecondNetworkBehaviour : NetworkBehaviour
+        public partial class SecondNetworkBehaviour : NetworkBehaviour
         {
             public int ValueReceived { get; private set; }
 

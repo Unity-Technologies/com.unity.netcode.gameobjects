@@ -28,7 +28,7 @@ namespace Unity.Netcode.RuntimeTests
         private NetworkObject m_AuthorityInstance;
         private StringBuilder m_Errors = new StringBuilder();
 
-        public class ParentDuringSpawnBehaviour : NetworkBehaviour
+        public partial class ParentDuringSpawnBehaviour : NetworkBehaviour
         {
             public GameObject ChildToSpawn;
 

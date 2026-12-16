@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Tests.Manual.NetworkAnimatorTests
 {
     [RequireComponent(typeof(Animator))]
-    public class AnimatedCubeController : NetworkBehaviour
+    public partial class AnimatedCubeController : NetworkBehaviour
     {
         private Animator m_Animator;
         private bool m_Rotate;

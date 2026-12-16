@@ -166,7 +166,7 @@ using UnityEngine;
 /// Placed on the world item, this will attempt to attach the AttachedView to the
 /// player's AttachableNode.
 /// </summary>
-public class AttachTrigger : NetworkBehaviour
+public partial class AttachTrigger : NetworkBehaviour
 {
     [Tooltip("The amount of time to wait before allowing the same owner to re-trigger this instance")]
     public float SameOwnerDelay = 0.5f;

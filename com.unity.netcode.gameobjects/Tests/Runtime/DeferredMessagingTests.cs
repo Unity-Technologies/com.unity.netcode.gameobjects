@@ -116,7 +116,7 @@ namespace Unity.Netcode.RuntimeTests
         }
     }
 
-    internal class DeferredMessageTestRpcComponent : NetworkBehaviour
+    internal partial class DeferredMessageTestRpcComponent : NetworkBehaviour
     {
         public bool ClientRpcCalled;
 
@@ -137,7 +137,7 @@ namespace Unity.Netcode.RuntimeTests
         }
     }
 
-    internal class DeferredMessageTestNetworkVariableComponent : NetworkBehaviour
+    internal partial class DeferredMessageTestNetworkVariableComponent : NetworkBehaviour
     {
         public static readonly List<ulong> ClientInstances = new List<ulong>();
 
@@ -158,7 +158,7 @@ namespace Unity.Netcode.RuntimeTests
         }
     }
 
-    internal class DeferredMessageTestRpcAndNetworkVariableComponent : NetworkBehaviour
+    internal partial class DeferredMessageTestRpcAndNetworkVariableComponent : NetworkBehaviour
     {
         public static readonly List<ulong> ClientInstances = new List<ulong>();
         public bool ClientRpcCalled;

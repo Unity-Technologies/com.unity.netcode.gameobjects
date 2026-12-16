@@ -19,7 +19,7 @@ namespace Unity.Netcode.RuntimeTests
         private GameObject m_ClientSideValidPrefab;
         private GameObject m_ClientSideExceptionPrefab;
 
-        public class VerifyLastClientSentRpcToServer : NetworkBehaviour
+        public partial class VerifyLastClientSentRpcToServer : NetworkBehaviour
         {
             public bool RpcReceived { get; private set; }
 

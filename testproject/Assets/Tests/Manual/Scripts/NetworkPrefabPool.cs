@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace TestProject.ManualTests
 {
-    public class NetworkPrefabPool : NetworkBehaviour, INetworkPrefabInstanceHandler
+    public partial class NetworkPrefabPool : NetworkBehaviour, INetworkPrefabInstanceHandler
     {
         [Header("General Settings")]
         public bool AutoSpawnEnable = true;

@@ -31,7 +31,7 @@ namespace Unity.Netcode.RuntimeTests
             }
         }
 
-        public class SinglePlayerTestComponent : NetworkBehaviour
+        public partial class SinglePlayerTestComponent : NetworkBehaviour
         {
             private enum SpawnStates
             {

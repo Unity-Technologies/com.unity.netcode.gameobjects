@@ -65,7 +65,7 @@ Replace UNet's `NetworkAnimator` with Netcode for GameObjects' `NetworkAnimator`
 Replace UNet `NetworkBehaviour` with Netcode for GameObjects' `NetworkBehaviour` everywhere in your project.
 
 ```csharp
-public class MyUnetClass : NetworkBehaviour
+public partial class MyUnetClass : NetworkBehaviour
 {
     [SyncVar]
     public float MySyncFloat;
@@ -94,7 +94,7 @@ public class MyUnetClass : NetworkBehaviour
 ```
 
 ```csharp
-public class MyNetcodeExample : NetworkBehaviour
+public partial class MyNetcodeExample : NetworkBehaviour
 {
     public NetworkVariable<float> MyNetworkVariable = new NetworkVariable<float>();
     public override void OnNetworkSpawn()
@@ -124,7 +124,7 @@ Replace `SyncVar` with `NetworkVariable` everywhere in your project.
 To achieve equivalent functionality to `SyncVar`, hooks in Netcode for GameObjects subscribe a function to the `OnValueChanged` callback of the `NetworkVariable`. A notable difference between UNet hooks and Netcode for GameObjects' `OnValueChanged` callback is that Netcode for GameObjects gives you both the old and the newly changed value, while UNet only provides you with the old value. With UNet, you also had to manually assign the value of the `SyncVar`.
 
 ```csharp
-public class SpaceShip : NetworkBehaviour
+public partial class SpaceShip : NetworkBehaviour
 {
     [SyncVar]
     public string PlayerName;
@@ -317,7 +317,7 @@ Replace `NetworkServer.Spawn`  with `NetworkObject.Spawn` everywhere in your pro
 using UnityEngine;
 using UnityEngine.Networking;
 
-public class Example : NetworkBehaviour
+public partial class Example : NetworkBehaviour
 {
     //Assign the Prefab in the Inspector
     public GameObject m_MyGameObject;
@@ -429,7 +429,7 @@ public void MyClientOnlyFunction()
 Netcode for GameObjects doesn't provide an equivalent for `SyncEvent`. To port `SyncEvent` code from UNet to Netcode for GameObjects, send an RPC to invoke the event on the other side.
 
 ```csharp
-public class DamageClass : NetworkBehaviour
+public partial class DamageClass : NetworkBehaviour
 {
     public delegate void TakeDamageDelegate(int amount);
 
@@ -445,7 +445,7 @@ public class DamageClass : NetworkBehaviour
 ```
 
 ```csharp
-public class DamageClass : NetworkBehaviour
+public partial class DamageClass : NetworkBehaviour
 {
     public delegate void TakeDamageDelegate(int amount);
 

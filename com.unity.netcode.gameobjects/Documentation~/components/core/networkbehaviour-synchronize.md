@@ -181,7 +181,7 @@ using Unity.Netcode;
 /// Simple RPC driven state that shows one
 /// form of NetworkBehaviour.OnSynchronize usage
 /// </summary>
-public class SimpleRpcState : NetworkBehaviour
+public partial class SimpleRpcState : NetworkBehaviour
 {
     private bool m_ToggleState;
 

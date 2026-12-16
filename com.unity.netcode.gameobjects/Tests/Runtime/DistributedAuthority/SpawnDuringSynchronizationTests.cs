@@ -34,7 +34,7 @@ namespace Unity.Netcode.RuntimeTests
             Disabled,
         }
 
-        internal class SpawnTestComponent : NetworkBehaviour
+        internal partial class SpawnTestComponent : NetworkBehaviour
         {
             public GameObject PrefabToSpawn;
             public NetworkObject SpawnedObject { get; private set; }

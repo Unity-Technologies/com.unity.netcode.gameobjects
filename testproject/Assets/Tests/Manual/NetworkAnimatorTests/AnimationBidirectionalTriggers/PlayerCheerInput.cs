@@ -2,7 +2,7 @@ using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
 
-public class PlayerCheerInput : NetworkBehaviour
+public partial class PlayerCheerInput : NetworkBehaviour
 {
     private NetworkAnimator m_NetworkAnimator;
 

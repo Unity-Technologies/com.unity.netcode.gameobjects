@@ -19,7 +19,7 @@ An alternative client-server arrangement is a [listen server](../learn/listenser
 Use `IsServer` to ensure that only the server executes authoritative or global code. For example, spawning enemies, handling core game logic, or updating shared state should only happen on the server. This prevents clients from making unauthorized changes and helps maintain a consistent game state across all connected players.
 
 ```csharp
-public class MonsterAI : NetworkBehaviour
+public partial class MonsterAI : NetworkBehaviour
 {
     public override void OnNetworkSpawn()
     {
@@ -49,7 +49,7 @@ Use the `IsHost` property to determine if the current game instance is running a
 `IsHost` can be useful for branching resource heavy logic so that a game running as a listen-server can use code-paths optimized for running on end devices.
 
 ```csharp
-public class MonsterAI : NetworkBehaviour
+public partial class MonsterAI : NetworkBehaviour
 {
     public override void OnNetworkSpawn()
     {
@@ -85,7 +85,7 @@ Use the `IsClient` property to check if the current game instance is running as 
 `IsClient` will be `true` for host instances as a host game instance is running as both a server and a client simultaneously.
 
 ```csharp
-public class MonsterAI : NetworkBehaviour
+public partial class MonsterAI : NetworkBehaviour
 {
     public override void OnNetworkSpawn()
     {

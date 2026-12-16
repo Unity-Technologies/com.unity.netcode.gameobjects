@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace TestProject.ManualTests
 {
-    public class PlayerPositionOffset : NetworkBehaviour
+    public partial class PlayerPositionOffset : NetworkBehaviour
     {
         [SerializeField]
         private Text m_ServerAuthText;

@@ -5,7 +5,7 @@ namespace Unity.Netcode.GameObjects.EditorTests.NetworkVar
 {
     internal class NetworkVarTests
     {
-        internal class NetworkVarComponent : NetworkBehaviour
+        internal partial class NetworkVarComponent : NetworkBehaviour
         {
             public NetworkVariable<int> NetworkVariable = new NetworkVariable<int>();
         }

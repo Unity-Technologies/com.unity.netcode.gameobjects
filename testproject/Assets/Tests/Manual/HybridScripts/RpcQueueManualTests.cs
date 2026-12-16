@@ -21,7 +21,7 @@ namespace TestProject.ManualTests
     ///     Send client to server no parameters and then multiple parameters
     ///     Send server to client no parameters and then multiple parameters
     /// </summary>
-    public class RpcQueueManualTests : NetworkBehaviour
+    public partial class RpcQueueManualTests : NetworkBehaviour
     {
         public static bool UnitTesting;
 

@@ -5,7 +5,7 @@ namespace Unity.Netcode.Samples
     /// <summary>
     /// Component attached to the "Player Prefab" on the NetworkManager.
     /// </summary>
-    public class BootstrapPlayer : NetworkBehaviour
+    public partial class BootstrapPlayer : NetworkBehaviour
     {
         /// <summary>
         /// If this method is invoked on the client instance of this player, it will invoke a `ServerRpc` on the server-side.

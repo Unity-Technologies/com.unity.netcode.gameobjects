@@ -513,7 +513,7 @@ namespace Unity.Netcode.RuntimeTests
     /// <summary>
     /// The base class to test rapidly adding items to a collection type
     /// </summary>
-    internal class BaseCollectionUpdateHelper : NetworkBehaviour
+    internal partial class BaseCollectionUpdateHelper : NetworkBehaviour
     {
         public static bool VerboseMode;
         private const int k_OwnershipTickDelay = 1;

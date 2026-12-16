@@ -29,7 +29,7 @@ namespace Unity.Netcode.RuntimeTests
         }
 #endif
 
-        internal class RpcTestNB : NetworkBehaviour
+        internal partial class RpcTestNB : NetworkBehaviour
         {
             public delegate void OnReceivedDelegate(object obj);
             public OnReceivedDelegate OnReceived;

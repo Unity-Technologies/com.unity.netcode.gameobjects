@@ -10,7 +10,7 @@ namespace TestProject.RuntimeTests
     /// have been spawned with additional debug log information for spawn and despawn
     /// events.
     /// </summary>
-    public class NetworkObjectTestComponent : NetworkBehaviour
+    public partial class NetworkObjectTestComponent : NetworkBehaviour
     {
         public static bool VerboseDebug;
         public static bool DisableOnDespawn;

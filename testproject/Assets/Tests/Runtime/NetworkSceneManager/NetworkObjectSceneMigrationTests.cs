@@ -43,7 +43,7 @@ namespace TestProject.RuntimeTests
 
         /// <summary>
         /// Rust server needs an update
-        /// </summary>        
+        /// </summary>
         protected override bool UseCMBService()
         {
             return false;
@@ -546,7 +546,7 @@ namespace TestProject.RuntimeTests
         }
     }
 
-    internal class SceneOriginTracker : NetworkBehaviour
+    internal partial class SceneOriginTracker : NetworkBehaviour
     {
         public NetworkSceneHandle SceneWhereAwakeHappened;
         private void Awake()
@@ -555,7 +555,7 @@ namespace TestProject.RuntimeTests
         }
     }
 
-    internal class ShouldNeverSpawn : NetworkBehaviour
+    internal partial class ShouldNeverSpawn : NetworkBehaviour
     {
         public override void OnNetworkSpawn()
         {
@@ -567,7 +567,7 @@ namespace TestProject.RuntimeTests
     /// Helper NetworkBehaviour Component
     /// For test: <see cref="NetworkObjectSceneMigrationTests.ActiveSceneSynchronizationTest"/>
     /// </summary>
-    internal class DestroyWithSceneInstancesTestHelper : NetworkBehaviour
+    internal partial class DestroyWithSceneInstancesTestHelper : NetworkBehaviour
     {
         public static ShouldNeverSpawn ShouldNeverSpawn;
 

@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 namespace Unity.Netcode.RuntimeTests
 {
 
-    internal class OwnerModifiedObject : NetworkBehaviour, INetworkUpdateSystem
+    internal partial class OwnerModifiedObject : NetworkBehaviour, INetworkUpdateSystem
     {
         public NetworkList<int> MyNetworkList;
 
@@ -71,7 +71,7 @@ namespace Unity.Netcode.RuntimeTests
         }
     }
 
-    internal class ChangeValueOnAuthority : NetworkBehaviour
+    internal partial class ChangeValueOnAuthority : NetworkBehaviour
     {
         public NetworkVariable<int> SomeIntValue = new NetworkVariable<int>();
 

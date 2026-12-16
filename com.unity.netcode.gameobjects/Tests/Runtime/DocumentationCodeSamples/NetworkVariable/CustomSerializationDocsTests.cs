@@ -111,7 +111,7 @@ namespace DocumentationCodeSamples
         }
         #endregion
 
-        internal class TestHealthBehaviour : NetworkBehaviour
+        internal partial class TestHealthBehaviour : NetworkBehaviour
         {
             internal readonly NetworkVariable<Health> HealthVar = new();
 

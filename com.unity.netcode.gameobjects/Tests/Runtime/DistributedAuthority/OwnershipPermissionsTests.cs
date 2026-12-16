@@ -601,7 +601,7 @@ namespace Unity.Netcode.RuntimeTests
             }
         }
 
-        internal class OwnershipPermissionsTestHelper : NetworkBehaviour
+        internal partial class OwnershipPermissionsTestHelper : NetworkBehaviour
         {
             public static NetworkObject CurrentOwnedInstance;
 

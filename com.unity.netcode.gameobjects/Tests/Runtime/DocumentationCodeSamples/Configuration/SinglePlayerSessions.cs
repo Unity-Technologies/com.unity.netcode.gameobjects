@@ -66,7 +66,7 @@ namespace DocumentationCodeSamples
     }
     #endregion
 
-    internal class VerifyNetcodeSessionActive : NetworkBehaviour
+    internal partial class VerifyNetcodeSessionActive : NetworkBehaviour
     {
         public bool RpcReceived { get; private set; }
 

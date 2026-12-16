@@ -2,7 +2,7 @@ using Unity.Netcode;
 
 namespace TestProject.RuntimeTests.Support
 {
-    public class ShutdownDuringOnNetworkSpawnBehaviour : NetworkBehaviour
+    public partial class ShutdownDuringOnNetworkSpawnBehaviour : NetworkBehaviour
     {
         public static int SpawnCount = 0;
         public static int ClientRpcsCalled = 0;

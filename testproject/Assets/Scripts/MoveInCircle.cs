@@ -2,7 +2,7 @@ using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
 
-public class MoveInCircle : NetworkBehaviour
+public partial class MoveInCircle : NetworkBehaviour
 {
     [SerializeField]
     private float m_MoveSpeed = 5;

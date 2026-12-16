@@ -9,7 +9,7 @@ using Unity.Netcode;
 
 namespace TestProject.ManualTests
 {
-    public class SwitchSceneHandlerAdditive : NetworkBehaviour
+    public partial class SwitchSceneHandlerAdditive : NetworkBehaviour
     {
         public static bool ExitingNow { get; internal set; }
 

@@ -62,7 +62,7 @@ namespace Unity.Netcode.RuntimeTests
     /// <summary>
     /// The NGO half of the interop prefab.
     /// </summary>
-    internal class HybridInteropNetworkBehaviour : NetworkBehaviour
+    internal partial class HybridInteropNetworkBehaviour : NetworkBehaviour
     {
         public int PingValue;
         public int PredictionRpcsReceived;

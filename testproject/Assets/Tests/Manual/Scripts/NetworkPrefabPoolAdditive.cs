@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace TestProject.ManualTests
 {
-    public class NetworkPrefabPoolAdditive : NetworkBehaviour, INetworkPrefabInstanceHandler
+    public partial class NetworkPrefabPoolAdditive : NetworkBehaviour, INetworkPrefabInstanceHandler
     {
         [Header("General Settings")]
         public bool RandomMovement = true;

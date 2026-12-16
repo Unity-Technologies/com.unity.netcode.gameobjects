@@ -385,7 +385,7 @@ namespace TestProject.RuntimeTests
     /// destroyed upon the authority's scene being unloaded while the rest of
     /// the clients would unload empty scenes.
     /// </remarks>
-    internal class SceneSynchronizer : NetworkBehaviour
+    internal partial class SceneSynchronizer : NetworkBehaviour
     {
         /// <summary>
         /// We are using the NetworkBehaviour to provide us with the relative

@@ -21,7 +21,7 @@ using Random = System.Random;
 // I put them in their own namespace so they would be easier to navigate in the test list.
 namespace Unity.Netcode.RuntimeTests.UniversalRpcTests
 {
-    internal class UniversalRpcNetworkBehaviour : NetworkBehaviour
+    internal partial class UniversalRpcNetworkBehaviour : NetworkBehaviour
     {
         public bool Stop = false;
         public string Received = string.Empty;

@@ -17,7 +17,7 @@ namespace Unity.Netcode.Components
     [DisallowMultipleComponent]
     [AddComponentMenu("Netcode/Network Transform")]
     [HelpURL(HelpUrls.NetworkTransform)]
-    public class NetworkTransform : NetworkBehaviour
+    public partial class NetworkTransform : NetworkBehaviour
     {
 #if UNITY_EDITOR
         internal virtual bool HideInterpolateValue => false;

@@ -18,7 +18,7 @@ namespace Unity.Netcode.RuntimeTests
 
         public NetworkObjectSpawnManyObjectsTests(NetworkTopologyTypes networkTopologyType) : base(networkTopologyType) { }
         // Using this component assures we will know precisely how many prefabs were spawned on the client
-        internal class SpawnObjectTrackingComponent : NetworkBehaviour
+        internal partial class SpawnObjectTrackingComponent : NetworkBehaviour
         {
             public static int SpawnedObjects;
             public override void OnNetworkSpawn()

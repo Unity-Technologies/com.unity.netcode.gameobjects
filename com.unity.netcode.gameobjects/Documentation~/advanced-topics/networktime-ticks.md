@@ -70,7 +70,7 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Assertions;
 
-public class SyncedEventExample : NetworkBehaviour
+public partial class SyncedEventExample : NetworkBehaviour
 {
     public GameObject ParticleEffect;
 

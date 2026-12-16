@@ -6,7 +6,7 @@ namespace TestProject.ManualTests
     /// <summary>
     /// Spawns a single NetworkPrefab
     /// </summary>
-    public class DontDestroyOnLoadSpawnHandler : NetworkBehaviour
+    public partial class DontDestroyOnLoadSpawnHandler : NetworkBehaviour
     {
         public GameObject NetworkPrefabToCreate;
 

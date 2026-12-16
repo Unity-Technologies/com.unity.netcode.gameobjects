@@ -10,7 +10,7 @@ using UnityEngine;
 /// This is a simple state driven door example.
 /// This script was written with recommended usages patterns in mind.
 /// </remarks>
-public class Door : NetworkBehaviour, INetworkUpdateSystem
+public partial class Door : NetworkBehaviour, INetworkUpdateSystem
 {
     /// <summary>
     /// The two door states.
@@ -77,7 +77,7 @@ public class Door : NetworkBehaviour, INetworkUpdateSystem
         // in order to assure the door reflects (visually) its current state.
         UpdateFromState();
 
-        // Begin to start updating this NetworkBehaviour instance once all 
+        // Begin to start updating this NetworkBehaviour instance once all
         // netcode related components have finished the spawn process.
         NetworkUpdateLoop.RegisterNetworkUpdate(this, NetworkUpdateStage.Update);
         base.OnNetworkPostSpawn();

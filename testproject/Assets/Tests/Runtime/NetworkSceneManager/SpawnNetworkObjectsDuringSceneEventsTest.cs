@@ -20,7 +20,7 @@ namespace TestProject.RuntimeTests
         private GameObject m_PrefabToSpawn;
 
         // Using this component assures we will know precisely how many prefabs were spawned on the client
-        public class SpawnObjectTrackingComponent : NetworkBehaviour
+        public partial class SpawnObjectTrackingComponent : NetworkBehaviour
         {
             public static int SpawnedObjects;
             public override void OnNetworkSpawn()
@@ -67,7 +67,7 @@ namespace TestProject.RuntimeTests
             m_ServerNetworkManager.SceneManager.OnLoadComplete += SceneManager_OnLoadComplete;
             m_ServerNetworkManager.SceneManager.LoadScene(k_FirstSceneToLoad, LoadSceneMode.Additive);
 
-            // Wait unitl k_ScenesToLoad have been loaded 
+            // Wait unitl k_ScenesToLoad have been loaded
             yield return WaitForConditionOrTimeOut(() => m_ScenesLoaded == k_ScenesToLoad);
 
             // Now, start the client again
@@ -121,7 +121,7 @@ namespace TestProject.RuntimeTests
                 {
                     yield return null;
                 }
-                // Go ahead and check to see if we deferred object creation 
+                // Go ahead and check to see if we deferred object creation
                 if (m_ClientNetworkManagers[0].SceneManager.DeferredObjectCreationCount > 0)
                 {
                     // If so, we can stop spawning and finish out the test

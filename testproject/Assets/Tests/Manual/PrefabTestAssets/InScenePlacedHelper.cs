@@ -3,7 +3,7 @@ using Unity.Netcode;
 
 namespace TestProject.ManualTests
 {
-    public class InScenePlacedHelper : NetworkBehaviour
+    public partial class InScenePlacedHelper : NetworkBehaviour
     {
         public static List<NetworkObject> ServerSpawnedInScenePlaced = new List<NetworkObject>();
 

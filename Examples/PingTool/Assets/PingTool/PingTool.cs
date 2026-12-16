@@ -14,10 +14,10 @@ using UnityEngine.UI;
 
 namespace Unity.Netcode.Examples.PingTool
 {
-    public class PingTool : NetworkBehaviour
+    public partial class PingTool : NetworkBehaviour
     {
         #region PUBLIC PROPERTIES
-        /// Note: Sending anything beyond 100 pings per second (100HZ) is only going to congest the 
+        /// Note: Sending anything beyond 100 pings per second (100HZ) is only going to congest the
         /// reliable pipeline. If the client is locked at a fixed frame rate (i.e.60HZ) then it will
         /// send 1 ping per frame and will wait for 100 frames to reconcile the values and populate
         /// each client's <see cref="ClientRtt"/> entry.
@@ -118,7 +118,7 @@ namespace Unity.Netcode.Examples.PingTool
 
         private void InitializeAllClients()
         {
-            // Register to get the UTP RTT to the server or service and to get frame times            
+            // Register to get the UTP RTT to the server or service and to get frame times
             AddClientStats(NetworkManager.LocalClientId);
             // Server does not need to update its RTT to itself
             if (!NetworkManager.IsServer)
@@ -312,7 +312,7 @@ namespace Unity.Netcode.Examples.PingTool
         }
 
         /// <summary>
-        /// Helper coroutine to prevent from sending every micro-adjustment to 
+        /// Helper coroutine to prevent from sending every micro-adjustment to
         /// the ping rate value. Once the user has stopped changing the slider
         /// then the clients will be notified of the change and the local authority
         /// will reset its inbound client queues.

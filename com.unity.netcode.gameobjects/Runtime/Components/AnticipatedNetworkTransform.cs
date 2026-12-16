@@ -46,7 +46,7 @@ namespace Unity.Netcode.Components
     [DisallowMultipleComponent]
     [AddComponentMenu("Netcode/Anticipated Network Transform")]
     [HelpURL(HelpUrls.AnticipatedNetworkTransform)]
-    public class AnticipatedNetworkTransform : NetworkTransform
+    public partial class AnticipatedNetworkTransform : NetworkTransform
     {
 
 #if UNITY_EDITOR

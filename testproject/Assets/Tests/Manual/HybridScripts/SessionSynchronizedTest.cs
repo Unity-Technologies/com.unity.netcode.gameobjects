@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace TestProject.ManualTests
 {
-    public class SessionSynchronizedTest : NetworkBehaviour
+    public partial class SessionSynchronizedTest : NetworkBehaviour
     {
         public static SessionSynchronizedTest FirstObject;
         public static SessionSynchronizedTest SecondObject;

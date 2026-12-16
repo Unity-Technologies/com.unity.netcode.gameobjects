@@ -101,15 +101,15 @@ namespace Unity.Netcode.GameObjects.EditorTests
 
         // Note: in order to repro https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/1078
         // this child class must be defined before its parent to assure it is processed first by ILPP
-        internal class DerivedNetworkBehaviour : EmptyNetworkBehaviour
+        internal partial class DerivedNetworkBehaviour : EmptyNetworkBehaviour
         {
         }
 
-        internal class EmptyNetworkBehaviour : NetworkBehaviour
+        internal partial class EmptyNetworkBehaviour : NetworkBehaviour
         {
         }
 
-        internal class RpcNetworkBehaviour : NetworkBehaviour
+        internal partial class RpcNetworkBehaviour : NetworkBehaviour
         {
             public bool RpcWasInvoked;
 

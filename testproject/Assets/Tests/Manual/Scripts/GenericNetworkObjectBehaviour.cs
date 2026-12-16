@@ -7,7 +7,7 @@ namespace TestProject.ManualTests
     /// <summary>
     /// A general object that can be used for testing purposes
     /// </summary>
-    public class GenericNetworkObjectBehaviour : NetworkBehaviour
+    public partial class GenericNetworkObjectBehaviour : NetworkBehaviour
     {
         /// <summary>
         /// Tells us that we are registered with a NetworkPefab pool

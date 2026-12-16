@@ -393,7 +393,7 @@ namespace Unity.Netcode.RuntimeTests
         }
     }
 
-    internal class InvokePermissionBehaviour : NetworkBehaviour
+    internal partial class InvokePermissionBehaviour : NetworkBehaviour
     {
         private readonly Dictionary<string, int> m_RpcCallCounts = new();
         public readonly Dictionary<string, int> ExpectedCallCounts = new();

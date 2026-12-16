@@ -25,7 +25,7 @@ namespace Unity.Netcode.RuntimeTests
             return m_AllowServerToStart;
         }
 
-        internal class SimpleNetworkBehaviour : NetworkBehaviour
+        internal partial class SimpleNetworkBehaviour : NetworkBehaviour
         {
             public bool OnNetworkDespawnCalled;
 

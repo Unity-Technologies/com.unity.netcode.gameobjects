@@ -221,7 +221,7 @@ namespace Unity.Netcode.RuntimeTests
             return base.OnTearDown();
         }
 
-        private class EmptyBehaviour : NetworkBehaviour
+        private partial class EmptyBehaviour : NetworkBehaviour
         {
         }
     }

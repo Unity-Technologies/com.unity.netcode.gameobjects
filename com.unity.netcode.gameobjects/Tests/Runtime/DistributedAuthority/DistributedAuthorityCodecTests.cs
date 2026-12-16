@@ -72,7 +72,7 @@ namespace Unity.Netcode.RuntimeTests
 
         private GameObject m_SpawnObject;
 
-        internal class TestNetworkComponent : NetworkBehaviour
+        internal partial class TestNetworkComponent : NetworkBehaviour
         {
             public NetworkList<int> MyNetworkList = new NetworkList<int>(new List<int> { 1, 2, 3 });
             public NetworkVariable<int> MyNetworkVar = new NetworkVariable<int>(3);

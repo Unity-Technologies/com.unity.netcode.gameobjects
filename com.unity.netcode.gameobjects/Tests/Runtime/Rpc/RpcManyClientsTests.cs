@@ -8,7 +8,7 @@ using UnityEngine.TestTools.Constraints;
 
 namespace Unity.Netcode.RuntimeTests
 {
-    internal class RpcManyClientsObject : NetworkBehaviour
+    internal partial class RpcManyClientsObject : NetworkBehaviour
     {
         public int Count = 0;
         public List<ulong> ReceivedFrom = new List<ulong>();

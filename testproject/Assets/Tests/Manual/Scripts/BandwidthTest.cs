@@ -7,7 +7,7 @@ namespace TestProject.ManualTests
     /// A prototype component for syncing transforms
     /// </summary>
     [AddComponentMenu("Netcode/" + nameof(BandwidthTest))]
-    public class BandwidthTest : NetworkBehaviour
+    public partial class BandwidthTest : NetworkBehaviour
     {
         private int m_IdCount = 2000;
         private NetworkList<int> m_Ids;

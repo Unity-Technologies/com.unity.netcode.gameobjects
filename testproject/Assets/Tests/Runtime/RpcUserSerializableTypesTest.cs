@@ -920,7 +920,7 @@ namespace TestProject.RuntimeTests
     /// Component used with NetworkSerializableTest that houses the
     /// client and server RPC calls.
     /// </summary>
-    public class TestSerializationComponent : NetworkBehaviour
+    public partial class TestSerializationComponent : NetworkBehaviour
     {
         public delegate void OnSerializableClassUpdatedDelgateHandler(UserSerializableClass userSerializableClass);
         public OnSerializableClassUpdatedDelgateHandler OnSerializableClassUpdated;
@@ -1426,7 +1426,7 @@ namespace TestProject.RuntimeTests
     /// array of UserSerializableClass between the client and
     /// the server.
     /// </summary>
-    public class TestCustomTypesArrayComponent : NetworkBehaviour
+    public partial class TestCustomTypesArrayComponent : NetworkBehaviour
     {
         public delegate void OnSerializableClassesUpdatedDelgateHandler(UserSerializableClass[] userSerializableClasses);
         public delegate void OnSerializableStructsUpdatedDelgateHandler(UserSerializableStruct[] userSerializableStructs);

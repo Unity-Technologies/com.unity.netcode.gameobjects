@@ -38,7 +38,7 @@ namespace Unity.Netcode.RuntimeTests
             }
         }
 
-        private class NetworkVariableNameComponent : NetworkBehaviour
+        private partial class NetworkVariableNameComponent : NetworkBehaviour
         {
             public NetworkList<ulong> NetworkVarList = new NetworkList<ulong>();
         }

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
-public class Raygun : NetworkBehaviour
+public partial class Raygun : NetworkBehaviour
 {
     public float Range = 10;
 

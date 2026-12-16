@@ -8,7 +8,7 @@ using Is = NUnit.Framework.Is;
 
 namespace Unity.Netcode.RuntimeTests
 {
-    internal class AllocationTestBehaviour : NetworkBehaviour
+    internal partial class AllocationTestBehaviour : NetworkBehaviour
     {
         internal int RpcReceivedCount;
 

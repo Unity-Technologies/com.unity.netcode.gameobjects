@@ -11,7 +11,7 @@ using UnityEngine;
 /// things like collision models or graphics related assets might need to vary between platforms.
 /// The usage of different visual assets used is strictly for example purposes only.
 /// </summary>
-public class NetworkPrefabHandlerObjectPoolOverride : NetworkBehaviour, INetworkPrefabInstanceHandler
+public partial class NetworkPrefabHandlerObjectPoolOverride : NetworkBehaviour, INetworkPrefabInstanceHandler
 {
     private GameObject m_ObjectToPool;
 

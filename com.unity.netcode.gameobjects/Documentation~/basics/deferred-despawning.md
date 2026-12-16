@@ -34,7 +34,7 @@ The process above is broken down into two steps that are performed on the author
 Below is a basic example demonstrating how deferred despawning can be used to visually synchronize a projectile's impact with explosion effects:
 
 ```
-public class ExplodingProjectile : NetworkBehaviour
+public partial class ExplodingProjectile : NetworkBehaviour
 {
     // The explosion network prefab
     public GameObject ExplosionPrefab;
@@ -175,7 +175,7 @@ The non-authority instance still spawns the ExplosionFX NetworkObject at the sam
 For example purposes, the below script is all that you would need to control starting and stopping the explosion particle system:
 
 ```
-public class ExplosionFx : NetworkBehaviour
+public partial class ExplosionFx : NetworkBehaviour
 {
     public ParticleSystem ParticleSystem;
 

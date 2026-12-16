@@ -13,7 +13,7 @@ namespace Unity.Netcode.Components
     /// For a customizable netcode Rigidbody, create your own component from this class and use <see cref="Initialize(RigidbodyTypes, NetworkTransform, Rigidbody2D, Rigidbody)"/>
     /// during instantiation (i.e. invoked from within the Awake method). You can re-initialize after having initialized but only when the <see cref="NetworkObject"/> is not spawned.
     /// </remarks>
-    public abstract class NetworkRigidbodyBase : NetworkBehaviour
+    public abstract partial class NetworkRigidbodyBase : NetworkBehaviour
     {
 #if UNITY_EDITOR
         [HideInInspector]

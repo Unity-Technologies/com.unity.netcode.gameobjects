@@ -1,7 +1,7 @@
 using Unity.Netcode;
 namespace TestProject.RuntimeTests
 {
-    public class ReparentingCubeNetBhv : NetworkBehaviour
+    public partial class ReparentingCubeNetBhv : NetworkBehaviour
     {
         public NetworkObject ParentNetworkObject { get; private set; }
 

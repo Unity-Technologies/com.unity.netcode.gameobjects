@@ -1132,7 +1132,7 @@ namespace Unity.Netcode.RuntimeTests
         /// we convert to more of a command based system that is applied locally on the spawn authority side
         /// but queued and then messages are generated from the queued commands at the end of the frame.
         /// </remarks>
-        public class ReferenceRpcHelper : NetworkBehaviour
+        public partial class ReferenceRpcHelper : NetworkBehaviour
         {
             [Rpc(SendTo.NotMe)]
             public void ReferenceTeleportRpc(NetworkBehaviourReference networkBehaviourReference, Vector3 position, Quaternion rotation, RpcParams rpcParams = default)

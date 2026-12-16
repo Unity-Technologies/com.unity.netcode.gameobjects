@@ -2,7 +2,7 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class ServerHostClientText : NetworkBehaviour
+public partial class ServerHostClientText : NetworkBehaviour
 {
     private Text m_DisplayText;
 

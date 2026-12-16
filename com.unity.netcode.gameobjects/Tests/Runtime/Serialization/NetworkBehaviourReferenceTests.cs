@@ -165,12 +165,12 @@ namespace Unity.Netcode.RuntimeTests
     {
         protected override int NumberOfClients => 1;
 
-        internal class FakeMissingComponent : NetworkBehaviour
+        internal partial class FakeMissingComponent : NetworkBehaviour
         {
 
         }
 
-        internal class TestAddedComponent : NetworkBehaviour
+        internal partial class TestAddedComponent : NetworkBehaviour
         {
 
         }

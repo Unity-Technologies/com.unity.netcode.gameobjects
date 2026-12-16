@@ -11,7 +11,7 @@ namespace DocumentationCodeSamples
 {
     #region TestMyCustomNetworkVariable
     // Using MyCustomNetworkVariable within a NetworkBehaviour
-    internal class TestMyCustomNetworkVariable : NetworkBehaviour
+    internal partial class TestMyCustomNetworkVariable : NetworkBehaviour
     {
         public MyCustomNetworkVariable CustomNetworkVariable = new MyCustomNetworkVariable();
         public MyCustomGenericNetworkVariable<int> CustomGenericNetworkVariable = new MyCustomGenericNetworkVariable<int>();

@@ -156,7 +156,7 @@ There might be times when you want to specify an alternate player Prefab to use 
 ### Modify or create an in-scene placed connection approval component
 
 ```csharp
-    public class ClientConnectionHandler : NetworkBehaviour
+    public partial class ClientConnectionHandler : NetworkBehaviour
     {
         public List<uint> AlternatePlayerPrefabs;
 

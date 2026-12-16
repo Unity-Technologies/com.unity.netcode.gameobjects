@@ -1,6 +1,6 @@
 namespace Unity.Netcode.RuntimeTests
 {
-    internal class NetworkVisibilityComponent : NetworkBehaviour
+    internal partial class NetworkVisibilityComponent : NetworkBehaviour
     {
         public void Hide()
         {

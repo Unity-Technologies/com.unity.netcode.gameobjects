@@ -6,7 +6,7 @@ namespace TestProject.ManualTests
     /// <summary>
     /// Used to simulate a player moving around
     /// </summary>
-    public class PlayerMovementManager : NetworkBehaviour
+    public partial class PlayerMovementManager : NetworkBehaviour
     {
         public int MoveSpeed = 10;
 

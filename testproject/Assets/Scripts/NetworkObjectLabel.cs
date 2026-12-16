@@ -1,7 +1,7 @@
 using Unity.Netcode;
 using UnityEngine;
 
-public class NetworkObjectLabel : NetworkBehaviour
+public partial class NetworkObjectLabel : NetworkBehaviour
 {
     public static bool GlobalVisibility = true;
     private TextMesh m_ObjectLabel;

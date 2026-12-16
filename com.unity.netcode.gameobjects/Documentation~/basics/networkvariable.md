@@ -84,7 +84,7 @@ The following client-server example shows how the initial `NetworkVariable` sync
 > This example only tests the initial client synchronization of the value and when the value changes. If a second client joins, it will throw a warning about the `NetworkVariable.Value` not being the initial value. This example is intended for use with a single server or host and a single client.
 
  ```csharp
-public class TestNetworkVariableSynchronization : NetworkBehaviour
+public partial class TestNetworkVariableSynchronization : NetworkBehaviour
 {
     private NetworkVariable<int> m_SomeValue = new NetworkVariable<int>();
     private const int k_InitialValue = 1111;
@@ -160,7 +160,7 @@ using UnityEngine;
 /// This is a simple state driven door example.
 /// This script was written with recommended usages patterns in mind.
 /// </remarks>
-public class Door : NetworkBehaviour, INetworkUpdateSystem
+public partial class Door : NetworkBehaviour, INetworkUpdateSystem
 {
     /// <summary>
     /// The two door states.
@@ -498,7 +498,7 @@ There are two options for writing a `NetworkVariable.Value`:
 The following example has a few different permissions configurations that you might use in a game while keeping track of a player's state. It also provides details of each `NetworkVariable`'s purpose and the reasoning behind each `NetworkVariable`'s read and write permission settings.
 
 ```csharp
-public class PlayerState : NetworkBehaviour
+public partial class PlayerState : NetworkBehaviour
 {
     private const float k_DefaultHealth = 100.0f;
     /// <summary>
@@ -566,7 +566,7 @@ This example extends the previous `PlayerState` class to include some complex ty
 Below are the `PlayerState` additions along with the `WeaponBooster` structure (complex type):
 
 ```csharp
-public class PlayerState : NetworkBehaviour
+public partial class PlayerState : NetworkBehaviour
 {
     // ^^^^^^^ including all code from previous example ^^^^^^^
 
@@ -718,7 +718,7 @@ While it's technically possible to support strings using custom serialization th
 > `NetworkVariable<T>` won't serialize the entire 128 bytes each time the `Value` is changed. Only the number of bytes that are actually used to store the string value will be sent, no matter which size of `FixedString` you use.
 
 ```csharp
-public class TestFixedString : NetworkBehaviour
+public partial class TestFixedString : NetworkBehaviour
 {
     /// Create your 128 byte fixed string NetworkVariable
     private NetworkVariable<FixedString128Bytes> m_TextString = new NetworkVariable<FixedString128Bytes>();

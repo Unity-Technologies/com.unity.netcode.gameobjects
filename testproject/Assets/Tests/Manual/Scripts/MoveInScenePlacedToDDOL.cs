@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace TestProject.ManualTests
 {
-    public class MoveInScenePlacedToDDOL : NetworkBehaviour
+    public partial class MoveInScenePlacedToDDOL : NetworkBehaviour
     {
         public bool ProcessedRpc { get; private set; }
 
