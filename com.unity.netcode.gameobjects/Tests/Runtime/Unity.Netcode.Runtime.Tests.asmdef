@@ -2,18 +2,18 @@
     "name": "Unity.Netcode.Runtime.Tests",
     "rootNamespace": "Unity.Netcode.RuntimeTests",
     "references": [
-        "Unity.Netcode.Runtime",
-        "Unity.Collections",
+        "GUID:1491147abca9d7d4bb7105af628b223e",
+        "GUID:e0cd26848372d4e5c891c569017e11f1",
         "Unity.Multiplayer.MetricTypes",
         "Unity.Multiplayer.NetStats",
-        "Unity.Multiplayer.Tools.MetricTypes",
-        "Unity.Multiplayer.Tools.NetStats",
-        "Unity.Networking.Transport",
+        "GUID:7c4416f9e8f132246b0e1c1ec45be7d6",
+        "GUID:b1cd7326e664a434ab35daa802773c7f",
+        "GUID:f2d49d9fa7e7eb3418e39723a7d3b92f",
         "ClientNetworkTransform",
         "Unity.Netcode.TestHelpers.Runtime",
-        "Unity.Mathematics",
-        "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner",
+        "GUID:d8b63aba1907145bea998dd612889d6b",
+        "GUID:27619889b8ba8c24980f49ee34dbb44a",
+        "GUID:0acc523941302664db1f4e527237feb3",
         "GUID:953adc2a6b8b4e3c8df5b728bcd546e9",
         "Unity.Entities"
     ],
@@ -22,7 +22,8 @@
     "allowUnsafeCode": true,
     "overrideReferences": true,
     "precompiledReferences": [
-        "nunit.framework.dll"
+        "nunit.framework.dll",
+        "ConstexprLib.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [
