@@ -28,6 +28,11 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Obsolete
 
+## [3.3.1] - 2026-12-17
+
+### Fixed
+
+- Fixed an AssemblyLoadContext leak in our test suite
 
 ## [3.3.0] - 2026-12-06
 
