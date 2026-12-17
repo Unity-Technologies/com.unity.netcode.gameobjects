@@ -87,7 +87,20 @@ namespace Unity.Netcode.GameObjects.EditorTests
             var writer = new FastBufferWriter(sizeof(T) * 2, Allocator.Temp);
             using (writer)
             {
-                BytePacker.WriteValuePacked(writer, (dynamic)value);
+                MethodInfo writeMethod;
+                if (value is Enum)
+                {
+                    writeMethod = typeof(BytePacker).GetMethods().Single(x =>
+                            x.Name == "WriteValuePacked" && x.IsGenericMethodDefinition)
+                        .MakeGenericMethod(typeof(T));
+                }
+                else
+                {
+                    writeMethod = typeof(BytePacker).GetMethod("WriteValuePacked",
+                        new[] { typeof(FastBufferWriter), typeof(T) });
+                }
+
+                writeMethod.Invoke(null, new object[] { writer, value });
                 var reader = new FastBufferReader(writer, Allocator.Temp);
                 using (reader)
                 {
