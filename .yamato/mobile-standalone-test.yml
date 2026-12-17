@@ -47,7 +47,7 @@ mobile_standalone_build_{{ project.name }}_{{ platform.name }}_{{ editor }}:
 {% if platform.model %}
       model: {{ platform.model }} # This is set only in platforms where we want non-default model to use (more information in project.metafile)
 {% endif %}
-  timeout: 1.5
+  timeout: {{ build_timeout }}
   # Automatic UI interruption handling is available for iPhones running iOS 15 and above (models SE-Gen3 and 13).
   # It is enabled by default when using those devices. Otherwise, system alerts (e.g. “Local Network Access” permission alert, introduced in iOS 14) might cause disruptions during test execution.
   # If building of the test app is done on a separate (“Build”) job, please make sure that that job has environment variable UNITY_HANDLEUIINTERRUPTIONS set to 1.
@@ -68,9 +68,7 @@ mobile_standalone_build_{{ project.name }}_{{ platform.name }}_{{ editor }}:
 {% endif %}
 
     - unity-downloader-cli --fast --wait -u {{ editor }} -c Editor -c il2cpp  -c {{ platform.editor_component }} --arch {{ platform.architecture }}
-    # UUM-166932 causes mad memory usage with msbuild on trunk resulting in OOM crashes during the build.
-    # Disabling msbuild until this is resolved ( --extra-editor-arg=-disable-msbuild ).
-    - {{ utr }} --suite=playmode --platform={{ platform.standalone }} --testproject={{ project.path }} --architecture={{ platform.target_architecture }} --scripting-backend=il2cpp --editor-location=.Editor --artifacts-path=artifacts --testfilter="Unity.Netcode.RuntimeTests.*" --player-save-path=build/players --extra-editor-arg=-batchmode --extra-editor-arg=-nographics --rerun-strategy=Test --retry={{ num_test_retries }} --clean-library-on-rerun --build-only --timeout={{ test_timeout }} --extra-editor-arg=-disable-msbuild
+    - {{ utr }} --suite=playmode --platform={{ platform.standalone }} --testproject={{ project.path }} --architecture={{ platform.target_architecture }} --scripting-backend=il2cpp --editor-location=.Editor --artifacts-path=artifacts --testfilter="Unity.Netcode.RuntimeTests.*" --player-save-path=build/players --extra-editor-arg=-batchmode --extra-editor-arg=-nographics --rerun-strategy=Test --retry={{ num_test_retries }} --clean-library-on-rerun --build-only --timeout={{ test_timeout }} {{ standalone_build_editor_args }}
   artifacts:
     players:
       paths:

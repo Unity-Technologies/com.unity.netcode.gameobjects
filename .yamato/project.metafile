@@ -277,3 +277,13 @@ num_test_retries: 1
 # Passed into --timeout
 test_timeout: 1800
 
+## Timeout in hours for jobs that build standalone players
+# The build can sometimes cause OOM crashes that restart the yamato machine
+# After a restart, the job stalls for many hours before yamato will mark the job as failed.
+# Configure a shorter timeout for build jobs so the job fails faster.
+build_timeout: 1.5
+
+## Extra editor args for jobs that build standalone players.
+# UUM-166932 causes mad memory usage with msbuild on trunk resulting in OOM crashes during the build.
+# Disable msbuild until this is resolved.
+standalone_build_editor_args: --extra-editor-arg=-disable-msbuild
