@@ -10,6 +10,29 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Added
 
+
+### Changed
+
+
+### Deprecated
+
+
+### Removed
+
+
+### Fixed
+
+
+### Security
+
+
+### Obsolete
+
+
+## [3.3.0] - 2026-12-06
+
+### Added
+
 - `netcode.gameobjects get_object` returns each NetworkBehaviour's `NetworkVariable` and `NetworkList` values as the peer sees them, and the child path of nested behaviours. `--behaviour` limits the values to one behaviour type, and `--variables false` gives the previous short form. (#4258)
 - `netcode.gameobjects audit` checks in-scene NetworkObjects for a missing network id (`GlobalObjectIdHash` 0, or a prefab instance still carrying its prefab's id), and takes `--scope scenes` to run only that check. (#4258)
 - ILPP diagnostic errors should now be clickable in the editor to go to the source of the issue. (#4250)

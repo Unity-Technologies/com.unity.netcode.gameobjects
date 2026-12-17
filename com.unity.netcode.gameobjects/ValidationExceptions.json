@@ -3,12 +3,22 @@
     {
       "ValidationTest": "NDA Keyword Validation",
       "ExceptionMessage": "#if UNITY_7000_0_OR_NEWER",
-      "PackageVersion": "3.3.0"
+      "PackageVersion": "3.3.1"
     },
     {
       "ValidationTest": "NDA Keyword Validation",
       "ExceptionMessage": "File 'Editor/InScenePlacedProcessor.cs' contains deny-listed keyword pattern '(?<!BestPracticeUnderstandingPerformanceIn)unity[ _]*7' It must not be published",
-      "PackageVersion": "3.3.0"
+      "PackageVersion": "3.3.1"
+    },
+    {
+      "ValidationTest": "NDA Keyword Validation",
+      "ExceptionMessage": "File 'CHANGELOG.md' contains deny-listed keyword pattern '(?<!BestPracticeUnderstandingPerformanceIn)unity[ _]*7' It must not be published",
+      "PackageVersion": "3.3.1"
+    },
+    {
+      "ValidationTest": "NDA Keyword Validation",
+      "ExceptionMessage": "- Issue where, on Unity 7000.0.0a12 and later, the unified bootstrap created a second world that ran a duplicate of every default system next to the default world. (#4243)",
+      "PackageVersion": "3.3.1"
     }
   ],
   "WarningExceptions": []
