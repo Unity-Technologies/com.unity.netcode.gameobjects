@@ -13,7 +13,7 @@ public class ChildMoverEditor : Editor
 #endif
 namespace TestProject.ManualTests
 {
-    public class ChildMover : IntegrationNetworkTransform
+    public partial class ChildMover : IntegrationNetworkTransform
     {
         public static bool RandomizeScale = true;
 

@@ -20,7 +20,7 @@ namespace TestProject.ManualTests
     /// <summary>
     /// Used with GenericObjects to randomly move them around
     /// </summary>
-    public class LinearMotionHandler : IntegrationNetworkTransform
+    public partial class LinearMotionHandler : IntegrationNetworkTransform
     {
         public bool SimulateClient = false;
         [Range(0f, 100.0f)]

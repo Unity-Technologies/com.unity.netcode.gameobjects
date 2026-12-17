@@ -1,5 +1,6 @@
 using UnityEngine;
 using TestProject.ManualTests;
+using Unity.Scripting.LifecycleManagement;
 
 #if UNITY_EDITOR
 using UnityEditor;
@@ -15,8 +16,9 @@ public class AutomatedPlayerMoverManagerEditor : Editor
 
 namespace TestProject.RuntimeTests
 {
-    public class AutomatedPlayerMover : IntegrationNetworkTransform
+    public partial class AutomatedPlayerMover : IntegrationNetworkTransform
     {
+        [NoAutoStaticsCleanup]
         public static bool StopMovement;
         private bool m_LocalStopMovement;
         private float m_Speed = 15.0f;

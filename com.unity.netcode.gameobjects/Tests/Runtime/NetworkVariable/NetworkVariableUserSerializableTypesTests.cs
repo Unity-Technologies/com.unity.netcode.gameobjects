@@ -70,16 +70,16 @@ namespace Unity.Netcode.RuntimeTests
 
     internal class WorkingUserNetworkVariableComponent : WorkingUserNetworkVariableComponentBase
     {
-        public NetworkVariable<MyTypeOne> NetworkVariable = new NetworkVariable<MyTypeOne>();
+        [NonSerialized] public NetworkVariable<MyTypeOne> NetworkVariable = new NetworkVariable<MyTypeOne>();
     }
 
     internal class WorkingUserNetworkVariableComponentUsingExtensionMethod : WorkingUserNetworkVariableComponentBase
     {
-        public NetworkVariable<MyTypeTwo> NetworkVariable = new NetworkVariable<MyTypeTwo>();
+        [NonSerialized] public NetworkVariable<MyTypeTwo> NetworkVariable = new NetworkVariable<MyTypeTwo>();
     }
     internal partial class NonWorkingUserNetworkVariableComponent : NetworkBehaviour
     {
-        public NetworkVariable<MyTypeThree> NetworkVariable = new NetworkVariable<MyTypeThree>();
+        [NonSerialized] public NetworkVariable<MyTypeThree> NetworkVariable = new NetworkVariable<MyTypeThree>();
     }
 
     internal static class NetworkVariableUserSerializableTypesTestsExtensionMethods

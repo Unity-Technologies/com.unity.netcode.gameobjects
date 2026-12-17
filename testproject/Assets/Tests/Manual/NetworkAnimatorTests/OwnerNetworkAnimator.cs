@@ -2,7 +2,7 @@ using Unity.Netcode.Components;
 
 namespace Tests.Manual.NetworkAnimatorTests
 {
-    public class OwnerNetworkAnimator : NetworkAnimator
+    public partial class OwnerNetworkAnimator : NetworkAnimator
     {
         protected override bool OnIsServerAuthoritative()
         {

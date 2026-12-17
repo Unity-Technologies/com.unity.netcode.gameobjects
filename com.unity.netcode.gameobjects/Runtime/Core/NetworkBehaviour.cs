@@ -1826,8 +1826,9 @@ namespace Unity.Netcode
            if(Constexpr.IsInstance(field.Value, out INetworkSerializableByMemcpy _))
          */
 
-        [Constexpr(GeneratedVisibility.Private), StaticVirtual]
-        private void Make_NetworkVariableInitialization()
+        [Constexpr(GeneratedVisibility.Private)]
+        [StaticVirtual]
+        private protected virtual void Make_NetworkVariableInitialization()
         {
             Constexpr.AddAttribute<RuntimeInitializeOnLoadMethodAttribute>();
 #if UNITY_EDITOR
@@ -1840,7 +1841,7 @@ namespace Unity.Netcode
                     NetworkVariableSerializationTypedInitializers.InitializeSerializer_List<Constexpr.DynamicTypePlaceholder.Param_0>();
                     NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_List<Constexpr.DynamicTypePlaceholder.Param_0>();
                 }
-                if (Constexpr.IsUnmanaged(field.Value, out var asUnmanaged))
+                if (Constexpr.IsUnmanaged(field.Value, out _))
                 {
                     if (Constexpr.IsInstance<Constexpr.DynamicTypePlaceholder.Param_0, INetworkSerializeByMemcpy>()
                         || Constexpr.IsEnum<Constexpr.DynamicTypePlaceholder.Param_0>()
@@ -1867,16 +1868,16 @@ namespace Unity.Netcode
                     }
                     else if (Constexpr.IsInstance<Constexpr.DynamicTypePlaceholder.Param_0, INetworkSerializable>())
                     {
-                        Constexpr.Emit("NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<{paramtypeof(field, 0)}>();");
+                        Constexpr.Emit("NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<{paramtypeof(field, 0)}>()");
                     }
                     else if (Constexpr.IsInstance<Constexpr.DynamicTypePlaceholder.Param_0, IUTF8Bytes>() && Constexpr.IsInstance<Constexpr.DynamicTypePlaceholder.Param_0, INativeList<byte>>())
                     {
-                        Constexpr.Emit("NetworkVariableSerializationTypedInitializers.InitializeSerializer_FixedString<{paramtypeof(field, 0)}>();");
+                        Constexpr.Emit("NetworkVariableSerializationTypedInitializers.InitializeSerializer_FixedString<{paramtypeof(field, 0)}>()");
                     }
 
                     if (Constexpr.IsInstance<Constexpr.DynamicTypePlaceholder.Param_0, IEquatable<Constexpr.DynamicTypePlaceholder.Param_0>>())
                     {
-                        Constexpr.Emit("NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<{paramtypeof(field, 0)}>();");
+                        Constexpr.Emit("NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<{paramtypeof(field, 0)}>()");
                     }
                     else
                     {

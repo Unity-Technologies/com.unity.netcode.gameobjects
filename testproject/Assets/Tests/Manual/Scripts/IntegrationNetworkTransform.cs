@@ -17,7 +17,7 @@ public class IntegrationNetworkTransformEditor : Editor
 
 namespace TestProject.ManualTests
 {
-    public class IntegrationNetworkTransform : NetworkTransform
+    public partial class IntegrationNetworkTransform : NetworkTransform
     {
         public bool DebugTransform;
 

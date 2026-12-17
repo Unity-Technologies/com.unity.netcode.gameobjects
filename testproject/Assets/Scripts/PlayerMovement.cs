@@ -4,7 +4,7 @@ using Unity.Netcode.Components;
 using UnityEngine;
 
 
-public class PlayerMovement : NetworkTransform
+public partial class PlayerMovement : NetworkTransform
 {
     public float Speed = 4.0f;
 
