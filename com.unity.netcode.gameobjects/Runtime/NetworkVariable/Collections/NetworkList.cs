@@ -707,12 +707,7 @@ namespace Unity.Netcode
         [Obsolete("AsNativeArray now returns a copy of the list. Use NetworkVariable<NativeList<T>> and Value.AsReadOnly() instead, which requires the UNITY_NETCODE_NATIVE_COLLECTION_SUPPORT define.")]
         public NativeArray<T>.ReadOnly AsNativeArray()
         {
-            var copy = new NativeArray<T>(m_List.Count, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
-            for (int i = 0; i < m_List.Count; i++)
-            {
-                copy[i] = m_List[i];
-            }
-            return copy.AsReadOnly();
+            return new NativeArray<T>(m_List.ToArray(), Allocator.Temp).AsReadOnly();
         }
 
         private void HandleAddListEvent(NetworkListEvent<T> listEvent)
