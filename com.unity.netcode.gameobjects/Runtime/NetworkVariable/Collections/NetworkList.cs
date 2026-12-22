@@ -21,8 +21,6 @@ namespace Unity.Netcode
         private List<T> m_LastSentList = new List<T>();
         private bool m_HasLastSentList;
 
-        private NativeList<T> m_NativeArrayCopy;
-
         /// <summary>
         /// Delegate type for list changed event
         /// </summary>
@@ -700,8 +698,8 @@ namespace Unity.Netcode
         /// Gets a <see cref="NativeArray{T}.ReadOnly"/> copy of the current elements of this <see cref="NetworkList{T}"/>.
         /// </summary>
         /// <remarks>
-        /// The copy is owned by this list and costs O(n) per call. It can be read from jobs.
-        /// It stays valid until the next call to this method or until <see cref="Dispose()"/> is called.
+        /// The copy uses <see cref="Allocator.Temp"/>.
+        /// It is valid only until the end of the current frame, on the calling thread, and can't be used in jobs.
         /// </remarks>
         /// <returns>
         /// A <see cref="NativeArray{T}.ReadOnly"/> copy of the elements in this list.
@@ -709,17 +707,12 @@ namespace Unity.Netcode
         [Obsolete("AsNativeArray now returns a copy of the list. Use NetworkVariable<NativeList<T>> and Value.AsReadOnly() instead, which requires the UNITY_NETCODE_NATIVE_COLLECTION_SUPPORT define.")]
         public NativeArray<T>.ReadOnly AsNativeArray()
         {
-            if (!m_NativeArrayCopy.IsCreated)
-            {
-                m_NativeArrayCopy = new NativeList<T>(m_List.Count, Allocator.Persistent);
-            }
-
-            m_NativeArrayCopy.ResizeUninitialized(m_List.Count);
+            var copy = new NativeArray<T>(m_List.Count, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
             for (int i = 0; i < m_List.Count; i++)
             {
-                m_NativeArrayCopy[i] = m_List[i];
+                copy[i] = m_List[i];
             }
-            return m_NativeArrayCopy.AsReadOnly();
+            return copy.AsReadOnly();
         }
 
         private void HandleAddListEvent(NetworkListEvent<T> listEvent)
@@ -742,21 +735,6 @@ namespace Unity.Netcode
         /// </summary>
         [Obsolete("This property is no longer used and will be removed in a future version.", true)]
         public int LastModifiedTick => NetworkTickSystem.NoTick;
-
-        /// <summary>
-        /// Overridden <see cref="IDisposable"/> implementation.
-        /// CAUTION: If you derive from this class and override the <see cref="Dispose"/> method,
-        /// you **must** always invoke the base.Dispose() method!
-        /// </summary>
-        public override void Dispose()
-        {
-            if (m_NativeArrayCopy.IsCreated)
-            {
-                m_NativeArrayCopy.Dispose();
-            }
-
-            base.Dispose();
-        }
     }
 
     /// <summary>
