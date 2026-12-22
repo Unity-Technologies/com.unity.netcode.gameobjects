@@ -750,11 +750,6 @@ namespace Unity.Netcode
         /// </summary>
         public override void Dispose()
         {
-            m_List.Clear();
-            m_DirtyEvents.Clear();
-            m_LastSentList.Clear();
-            m_HasLastSentList = false;
-
             if (m_NativeArrayCopy.IsCreated)
             {
                 m_NativeArrayCopy.Dispose();
