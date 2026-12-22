@@ -11,7 +11,7 @@ namespace Unity.Netcode
     /// </summary>
     internal class DefaultSceneManagerHandler : ISceneManagerHandler
     {
-        private Scene m_InvalidScene = new Scene();
+        private readonly Scene m_InvalidScene = new Scene();
 
         internal struct SceneEntry
         {
@@ -20,7 +20,14 @@ namespace Unity.Netcode
         }
         public bool IsIntegrationTest() { return false; }
 
+        private readonly NetworkManager m_NetworkManager;
+
         internal Dictionary<string, Dictionary<NetworkSceneHandle, SceneEntry>> SceneNameToSceneHandles = new();
+
+        internal DefaultSceneManagerHandler(NetworkManager networkManager)
+        {
+            m_NetworkManager = networkManager;
+        }
 
         public AsyncOperation LoadSceneAsync(string sceneName, LoadSceneMode loadSceneMode, SceneEventProgress sceneEventProgress)
         {
@@ -39,7 +46,7 @@ namespace Unity.Netcode
         /// <summary>
         /// Resets scene tracking
         /// </summary>
-        public void ClearSceneTracking(NetworkManager networkManager)
+        public void ClearSceneTracking()
         {
             SceneNameToSceneHandles.Clear();
         }
@@ -47,7 +54,7 @@ namespace Unity.Netcode
         /// <summary>
         /// Stops tracking a specific scene
         /// </summary>
-        public void StopTrackingScene(NetworkSceneHandle handle, string name, NetworkManager networkManager)
+        public void StopTrackingScene(NetworkSceneHandle handle, string name)
         {
             if (SceneNameToSceneHandles.ContainsKey(name))
             {
@@ -65,7 +72,7 @@ namespace Unity.Netcode
         /// <summary>
         /// Starts tracking a specific scene
         /// </summary>
-        public void StartTrackingScene(Scene scene, bool assigned, NetworkManager networkManager)
+        public void StartTrackingScene(Scene scene)
         {
             if (!SceneNameToSceneHandles.ContainsKey(scene.name))
             {
@@ -90,7 +97,7 @@ namespace Unity.Netcode
         /// <summary>
         /// Determines if there is an existing scene loaded that matches the scene name but has not been assigned
         /// </summary>
-        public bool DoesSceneHaveUnassignedEntry(string sceneName, NetworkManager networkManager)
+        public bool DoesSceneHaveUnassignedEntry(string sceneName)
         {
             var scenesWithSceneName = new List<Scene>();
 
@@ -142,7 +149,7 @@ namespace Unity.Netcode
         /// This will find any scene entry that hasn't been used/assigned, set the entry to assigned, and
         /// return the associated scene. If none are found it returns an invalid scene.
         /// </summary>
-        public Scene GetSceneFromLoadedScenes(string sceneName, NetworkManager networkManager)
+        public Scene GetSceneFromLoadedScenes(string sceneName)
         {
             if (SceneNameToSceneHandles.ContainsKey(sceneName))
             {
@@ -168,7 +175,7 @@ namespace Unity.Netcode
         /// same application instance is still running, the same scenes are still loaded on the client, and
         /// upon reconnecting the client doesn't have to unload the scenes and then reload them)
         /// </summary>
-        public void PopulateLoadedScenes(ref Dictionary<NetworkSceneHandle, Scene> scenesLoaded, NetworkManager networkManager)
+        public void PopulateLoadedScenes(ref Dictionary<NetworkSceneHandle, Scene> scenesLoaded)
         {
             SceneNameToSceneHandles.Clear();
             var sceneCount = SceneManager.sceneCount;
@@ -188,10 +195,7 @@ namespace Unity.Netcode
                         Scene = scene
                     };
                     SceneNameToSceneHandles[scene.name].Add(scene.handle, sceneEntry);
-                    if (!scenesLoaded.ContainsKey(scene.handle))
-                    {
-                        scenesLoaded.Add(scene.handle, scene);
-                    }
+                    scenesLoaded.TryAdd(scene.handle, scene);
                 }
                 else
                 {
@@ -200,15 +204,14 @@ namespace Unity.Netcode
             }
         }
 
-        private List<Scene> m_ScenesToUnload = new List<Scene>();
+        private readonly List<Scene> m_ScenesToUnload = new List<Scene>();
 
         /// <summary>
         /// Unloads any scenes that have not been assigned.
         /// </summary>
-        /// <param name="networkManager"></param>
-        public void UnloadUnassignedScenes(NetworkManager networkManager)
+        public void UnloadUnassignedScenes()
         {
-            var sceneManager = networkManager.SceneManager;
+            var sceneManager = m_NetworkManager.SceneManager;
             SceneManager.sceneUnloaded += SceneManager_SceneUnloaded;
             foreach (var sceneEntry in SceneNameToSceneHandles)
             {
@@ -240,10 +243,7 @@ namespace Unity.Netcode
             {
                 SceneManager.UnloadSceneAsync(sceneToUnload);
                 // Update the ScenesLoaded when we unload scenes
-                if (sceneManager.ScenesLoaded.ContainsKey(sceneToUnload.handle))
-                {
-                    sceneManager.ScenesLoaded.Remove(sceneToUnload.handle);
-                }
+                sceneManager.ScenesLoaded.Remove(sceneToUnload.handle);
             }
         }
 
@@ -273,11 +273,10 @@ namespace Unity.Netcode
         /// <param name="sceneName">name of the scene to be loaded</param>
         /// <param name="isPrimaryScene">when in client synchronization mode single, this determines if the scene is the primary active scene</param>
         /// <param name="clientSynchronizationMode">the current client synchronization mode</param>
-        /// <param name="networkManager"><see cref="NetworkManager"/> instance</param>
         /// <returns></returns>
-        public bool ClientShouldPassThrough(string sceneName, bool isPrimaryScene, LoadSceneMode clientSynchronizationMode, NetworkManager networkManager)
+        public bool ClientShouldPassThrough(string sceneName, bool isPrimaryScene, LoadSceneMode clientSynchronizationMode)
         {
-            var shouldPassThrough = clientSynchronizationMode == LoadSceneMode.Single ? false : DoesSceneHaveUnassignedEntry(sceneName, networkManager);
+            var shouldPassThrough = clientSynchronizationMode == LoadSceneMode.Single ? false : DoesSceneHaveUnassignedEntry(sceneName);
             var activeScene = SceneManager.GetActiveScene();
 
             // If shouldPassThrough is not yet true and the scene to be loaded is the currently active scene
@@ -297,15 +296,13 @@ namespace Unity.Netcode
         /// <summary>
         /// Handles migrating dynamically spawned NetworkObjects to the DDOL when a scene is unloaded
         /// </summary>
-        /// <param name="networkManager"><see cref="NetworkManager"/>relative instance</param>
         /// <param name="scene">scene being unloaded</param>
-        public void MoveObjectsFromSceneToDontDestroyOnLoad(ref NetworkManager networkManager, Scene scene)
+        public void MoveObjectsFromSceneToDontDestroyOnLoad(Scene scene)
         {
-            bool isActiveScene = scene == SceneManager.GetActiveScene();
             // Create a local copy of the spawned objects list since the spawn manager will adjust the list as objects
             // are despawned.
-            var localSpawnedObjectsHashSet = new HashSet<NetworkObject>(networkManager.SpawnManager.SpawnedObjectsList);
-            var distributedAuthority = networkManager.DistributedAuthorityMode;
+            var localSpawnedObjectsHashSet = new HashSet<NetworkObject>(m_NetworkManager.SpawnManager.SpawnedObjectsList);
+            var distributedAuthority = m_NetworkManager.DistributedAuthorityMode;
             foreach (var networkObject in localSpawnedObjectsHashSet)
             {
                 if (networkObject == null || (networkObject != null && networkObject.gameObject.scene.handle != scene.handle))
@@ -320,7 +317,7 @@ namespace Unity.Netcode
                 }
 
                 // Only NetworkObjects marked to not be destroyed with the scene and are not already in the DDOL are preserved
-                if (!networkObject.DestroyWithScene && networkObject.gameObject.scene != networkManager.SceneManager.DontDestroyOnLoadScene)
+                if (!networkObject.DestroyWithScene && networkObject.gameObject.scene != m_NetworkManager.SceneManager.DontDestroyOnLoadScene)
                 {
                     // Only move dynamically spawned NetworkObjects with no parent as the children will follow
                     if (networkObject.gameObject.transform.parent == null && !networkObject.InScenePlaced)
@@ -356,10 +353,10 @@ namespace Unity.Netcode
         /// <see cref="LoadSceneMode.Single"/>: Does not take preloaded scenes into consideration
         /// <see cref="LoadSceneMode.Single"/>: Does take preloaded scenes into consideration
         /// </remarks>
-        /// <param name="networkManager">relative <see cref="NetworkManager"/> instance</param>
         /// <param name="mode"><see cref="LoadSceneMode.Single"/> or <see cref="LoadSceneMode.Additive"/></param>
-        public void SetClientSynchronizationMode(ref NetworkManager networkManager, LoadSceneMode mode)
+        public void SetClientSynchronizationMode(LoadSceneMode mode)
         {
+            var networkManager = m_NetworkManager;
             var sceneManager = networkManager.SceneManager;
             // In client-server, we don't let client's set this value.
             // In distributed authority, since session owner can be promoted clients can set this value

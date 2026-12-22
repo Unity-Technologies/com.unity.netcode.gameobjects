@@ -14,24 +14,22 @@ namespace Unity.Netcode
 
         public AsyncOperation UnloadSceneAsync(Scene scene, SceneEventProgress sceneEventProgress);
 
-        public void PopulateLoadedScenes(ref Dictionary<NetworkSceneHandle, Scene> scenesLoaded, NetworkManager networkManager = null);
-        public Scene GetSceneFromLoadedScenes(string sceneName, NetworkManager networkManager = null);
+        public void PopulateLoadedScenes(ref Dictionary<NetworkSceneHandle, Scene> scenesLoaded);
+        public Scene GetSceneFromLoadedScenes(string sceneName);
 
-        public bool DoesSceneHaveUnassignedEntry(string sceneName, NetworkManager networkManager = null);
+        public void StopTrackingScene(NetworkSceneHandle handle, string name);
 
-        public void StopTrackingScene(NetworkSceneHandle handle, string name, NetworkManager networkManager = null);
+        public void StartTrackingScene(Scene scene);
 
-        public void StartTrackingScene(Scene scene, bool assigned, NetworkManager networkManager = null);
+        public void ClearSceneTracking();
 
-        public void ClearSceneTracking(NetworkManager networkManager = null);
+        public void UnloadUnassignedScenes();
 
-        public void UnloadUnassignedScenes(NetworkManager networkManager = null);
+        public void MoveObjectsFromSceneToDontDestroyOnLoad(Scene scene);
 
-        public void MoveObjectsFromSceneToDontDestroyOnLoad(ref NetworkManager networkManager, Scene scene);
+        public void SetClientSynchronizationMode(LoadSceneMode mode);
 
-        public void SetClientSynchronizationMode(ref NetworkManager networkManager, LoadSceneMode mode);
-
-        public bool ClientShouldPassThrough(string sceneName, bool isPrimaryScene, LoadSceneMode clientSynchronizationMode, NetworkManager networkManager);
+        public bool ClientShouldPassThrough(string sceneName, bool isPrimaryScene, LoadSceneMode clientSynchronizationMode);
 
         public bool IsIntegrationTest();
     }

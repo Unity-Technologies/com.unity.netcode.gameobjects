@@ -14,9 +14,9 @@ namespace Unity.Netcode.TestHelpers.Runtime
     /// </summary>
     internal class IntegrationTestSceneHandler : ISceneManagerHandler, IDisposable
     {
-        private Scene m_InvalidScene = new Scene();
+        private readonly Scene m_InvalidScene = new();
 
-        internal struct SceneEntry
+        private struct SceneEntry
         {
             public bool IsAssigned;
             public Scene Scene;
@@ -24,10 +24,11 @@ namespace Unity.Netcode.TestHelpers.Runtime
 
         public bool IsIntegrationTest() { return true; }
 
-        internal static Dictionary<NetworkManager, Dictionary<string, Dictionary<NetworkSceneHandle, SceneEntry>>> SceneNameToSceneHandles = new();
+        internal NetworkManager NetworkManager;
+        internal string NetworkManagerName;
 
-        // All IntegrationTestSceneHandler instances register their associated NetworkManager
-        internal static List<NetworkManager> NetworkManagers = new List<NetworkManager>();
+        /// Store of scene information as relevant for <see cref="NetworkManager"/>
+        private readonly SceneStore m_LocalSceneStore = new();
 
         internal static CoroutineRunner CoroutineRunner;
 
@@ -37,13 +38,13 @@ namespace Unity.Netcode.TestHelpers.Runtime
         internal static QueuedSceneJob CurrentQueuedSceneJob;
         protected static WaitForSeconds s_WaitForSeconds;
 
-
         public delegate bool CanClientsLoadUnloadDelegateHandler();
         public static event CanClientsLoadUnloadDelegateHandler CanClientsLoad;
         public static event CanClientsLoadUnloadDelegateHandler CanClientsUnload;
 
 
         public static bool VerboseDebugMode;
+
         /// <summary>
         /// Used for loading scenes on the client-side during
         /// an integration test
@@ -63,17 +64,13 @@ namespace Unity.Netcode.TestHelpers.Runtime
             public IntegrationTestSceneHandler IntegrationTestSceneHandler;
         }
 
-        internal NetworkManager NetworkManager;
-
-        internal string NetworkManagerName;
-
         /// <summary>
         /// Used to control when clients should attempt to fake-load a scene
         /// Note: Unit/Integration tests that only use <see cref="NetcodeIntegrationTestHelpers"/>
         /// need to subscribe to the CanClientsLoad and CanClientsUnload events
         /// in order to control when clients can fake-load.
         /// Tests that derive from <see cref="NetcodeIntegrationTest"/> already have integrated
-        /// support and you can override <see cref="NetcodeIntegrationTest.CanClientsLoad"/> and
+        /// support, and you can override <see cref="NetcodeIntegrationTest.CanClientsLoad"/> and
         /// <see cref="NetcodeIntegrationTest.CanClientsUnload"/>.
         /// </summary>
         protected bool OnCanClientsLoad()
@@ -109,8 +106,8 @@ namespace Unity.Netcode.TestHelpers.Runtime
         /// <param name="queuedSceneJob">job to process</param>
         internal static IEnumerator ProcessLoadingSceneJob(QueuedSceneJob queuedSceneJob)
         {
-            var itegrationTestSceneHandler = queuedSceneJob.IntegrationTestSceneHandler;
-            while (!itegrationTestSceneHandler.OnCanClientsLoad())
+            var integrationTestSceneHandler = queuedSceneJob.IntegrationTestSceneHandler;
+            while (!integrationTestSceneHandler.OnCanClientsLoad())
             {
                 yield return s_WaitForSeconds;
             }
@@ -171,8 +168,8 @@ namespace Unity.Netcode.TestHelpers.Runtime
         /// <param name="queuedSceneJob">job to process</param>
         internal static IEnumerator ProcessUnloadingSceneJob(QueuedSceneJob queuedSceneJob)
         {
-            var itegrationTestSceneHandler = queuedSceneJob.IntegrationTestSceneHandler;
-            while (!itegrationTestSceneHandler.OnCanClientsUnload())
+            var integrationTestSceneHandler = queuedSceneJob.IntegrationTestSceneHandler;
+            while (!integrationTestSceneHandler.OnCanClientsUnload())
             {
                 yield return s_WaitForSeconds;
             }
@@ -229,7 +226,6 @@ namespace Unity.Netcode.TestHelpers.Runtime
                 VerboseDebug($"[ITSH-STOP] {CurrentQueuedSceneJob.IntegrationTestSceneHandler.NetworkManagerName} processing {CurrentQueuedSceneJob.JobType} for scene {CurrentQueuedSceneJob.SceneName}.");
             }
             SceneJobProcessor = null;
-            yield break;
         }
 
         /// <summary>
@@ -322,37 +318,25 @@ namespace Unity.Netcode.TestHelpers.Runtime
                 var sceneLoaded = SceneManager.GetSceneAt(i);
                 if (sceneLoaded.name == sceneName)
                 {
-                    var skip = false;
-                    foreach (var networkManager in NetworkManagers)
+                    if (m_LocalSceneStore.IsClaimed(sceneLoaded.handle, out var claimingManager))
                     {
-                        if (NetworkManager.LocalClientId == networkManager.LocalClientId || !networkManager.IsListening)
+                        if (NetworkManager.LogLevel == LogLevel.Developer)
                         {
-                            continue;
+                            NetworkLog.LogInfo($"{sceneLoaded.name} with a handle of {sceneLoaded.handle} has already been claimed by {claimingManager.name}.  Skipping over scene.");
                         }
 
-                        if (networkManager.SceneManager.ScenesLoaded.ContainsKey(sceneLoaded.handle))
-                        {
-                            if (NetworkManager.LogLevel == LogLevel.Developer)
-                            {
-                                NetworkLog.LogInfo($"{NetworkManager.name}'s ScenesLoaded contains {sceneLoaded.name} with a handle of {sceneLoaded.handle}.  Skipping over scene.");
-                            }
-                            skip = true;
-                            break;
-                        }
+                        continue;
                     }
 
-                    if (!skip && !NetworkManager.SceneManager.ScenesLoaded.ContainsKey(sceneLoaded.handle))
+                    if (!NetworkManager.SceneManager.ScenesLoaded.ContainsKey(sceneLoaded.handle))
                     {
                         if (NetworkManager.LogLevel == LogLevel.Developer)
                         {
                             NetworkLog.LogInfo($"{NetworkManager.name} adding {sceneLoaded.name} with a handle of {sceneLoaded.handle} to its ScenesLoaded.");
                         }
-                        if (DoesANetworkManagerHoldThisScene(sceneLoaded))
-                        {
-                            continue;
-                        }
+
                         NetworkManager.SceneManager.ScenesLoaded.Add(sceneLoaded.handle, sceneLoaded);
-                        StartTrackingScene(sceneLoaded, true, NetworkManager);
+                        StartTrackingScene(sceneLoaded);
                         return sceneLoaded;
                     }
                 }
@@ -370,188 +354,57 @@ namespace Unity.Netcode.TestHelpers.Runtime
             return true;
         }
 
-        public void ClearSceneTracking(NetworkManager networkManager)
+        public void ClearSceneTracking()
         {
-            // Only clear the calling NetworkManager's tracking, other NetworkManagers may still be tracking their own scenes
-            SceneNameToSceneHandles.Remove(networkManager);
+            // Only clear the local NetworkManager's tracking, other NetworkManagers may still be tracking their own scenes
+            m_LocalSceneStore.ClearAllTrackedScenes();
         }
 
-        public void StopTrackingScene(NetworkSceneHandle handle, string name, NetworkManager networkManager)
+        public void StopTrackingScene(NetworkSceneHandle handle, string name)
         {
-            if (!SceneNameToSceneHandles.ContainsKey(networkManager))
-            {
-                return;
-            }
-
-            if (SceneNameToSceneHandles[networkManager].ContainsKey(name))
-            {
-                if (SceneNameToSceneHandles[networkManager][name].ContainsKey(handle))
-                {
-                    SceneNameToSceneHandles[networkManager][name].Remove(handle);
-                    if (SceneNameToSceneHandles[networkManager][name].Count == 0)
-                    {
-                        SceneNameToSceneHandles[networkManager].Remove(name);
-                    }
-                }
-            }
+            m_LocalSceneStore.StopTracking(handle, name);
         }
 
-        public void StartTrackingScene(Scene scene, bool assigned, NetworkManager networkManager)
+        public void StartTrackingScene(Scene scene)
         {
-            if (!SceneNameToSceneHandles.ContainsKey(networkManager))
-            {
-                SceneNameToSceneHandles.Add(networkManager, new Dictionary<string, Dictionary<NetworkSceneHandle, SceneEntry>>());
-            }
-
-            if (!SceneNameToSceneHandles[networkManager].ContainsKey(scene.name))
-            {
-                SceneNameToSceneHandles[networkManager].Add(scene.name, new Dictionary<NetworkSceneHandle, SceneEntry>());
-            }
-
-            if (!SceneNameToSceneHandles[networkManager][scene.name].ContainsKey(scene.handle))
-            {
-                var sceneEntry = new SceneEntry()
-                {
-                    IsAssigned = true,
-                    Scene = scene
-                };
-                SceneNameToSceneHandles[networkManager][scene.name].Add(scene.handle, sceneEntry);
-            }
+            m_LocalSceneStore.StartTracking(scene, NetworkManager, true);
         }
 
-        private bool DoesANetworkManagerHoldThisScene(Scene scene)
+        private bool HasAvailableLoadedScene(string sceneName)
         {
-            foreach (var netManEntry in SceneNameToSceneHandles)
-            {
-                if (!netManEntry.Value.ContainsKey(scene.name))
-                {
-                    continue;
-                }
-                // The other NetworkManager only has to have an entry to
-                // disqualify this scene instance
-                if (netManEntry.Value[scene.name].ContainsKey(scene.handle))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        public bool DoesSceneHaveUnassignedEntry(string sceneName, NetworkManager networkManager)
-        {
-            var scenesWithSceneName = new List<Scene>();
-            var scenesAssigned = new List<Scene>();
             for (int i = 0; i < SceneManager.sceneCount; i++)
             {
                 var scene = SceneManager.GetSceneAt(i);
-                if (scene.name == sceneName)
-                {
-                    scenesWithSceneName.Add(scene);
-                }
-            }
-
-            // Check for other NetworkManager instances already having been assigned this scene
-            foreach (var netManEntry in SceneNameToSceneHandles)
-            {
-                // Ignore this NetworkManager instance at this stage
-                if (netManEntry.Key == networkManager)
+                if (scene.name != sceneName)
                 {
                     continue;
                 }
 
-                foreach (var scene in scenesWithSceneName)
-                {
-                    if (!netManEntry.Value.ContainsKey(scene.name))
-                    {
-                        continue;
-                    }
-                    // The other NetworkManager only has to have an entry to
-                    // disqualify this scene instance
-                    if (netManEntry.Value[scene.name].ContainsKey(scene.handle))
-                    {
-                        scenesAssigned.Add(scene);
-                    }
-                }
-            }
-
-            // Remove all of the assigned scenes from the list of scenes with the
-            // passed in scene name.
-            foreach (var assignedScene in scenesAssigned)
-            {
-                if (scenesWithSceneName.Contains(assignedScene))
-                {
-                    scenesWithSceneName.Remove(assignedScene);
-                }
-            }
-
-            // If all currently loaded scenes with the scene name are taken
-            // then we return false
-            if (scenesWithSceneName.Count == 0)
-            {
-                return false;
-            }
-
-            // If we made it here, then no other NetworkManager is tracking this scene
-            // and if we don't have an entry for this NetworkManager then we can use any
-            // of the remaining scenes loaded with that name.
-            if (!SceneNameToSceneHandles.ContainsKey(networkManager))
-            {
-                return true;
-            }
-
-            // If we don't yet have a scene name in this NetworkManager's lookup table,
-            // then we can use any of the remaining availabel scenes with that scene name
-            if (!SceneNameToSceneHandles[networkManager].ContainsKey(sceneName))
-            {
-                return true;
-            }
-
-            foreach (var scene in scenesWithSceneName)
-            {
-                // If we don't have an entry for this scene handle (with the scene name) then we
-                // can use that scene
-                if (!SceneNameToSceneHandles[networkManager][scene.name].ContainsKey(scene.handle))
+                if (!m_LocalSceneStore.IsClaimed(scene.handle))
                 {
                     return true;
                 }
 
-                // This entry is not assigned, then we can use the associated scene
-                if (!SceneNameToSceneHandles[networkManager][scene.name][scene.handle].IsAssigned)
+                if (m_LocalSceneStore.TryGetSceneEntry(scene, out var entry) && !entry.IsAssigned)
                 {
                     return true;
                 }
             }
-
-            // None of the scenes with the same scene name can be used
             return false;
         }
 
-        public Scene GetSceneFromLoadedScenes(string sceneName, NetworkManager networkManager)
+        public Scene GetSceneFromLoadedScenes(string sceneName)
         {
+            if (m_LocalSceneStore.TryAssignSceneFromLoadedScenes(sceneName, out var assignedFromLoaded))
+            {
+                return assignedFromLoaded;
+            }
 
-            if (!SceneNameToSceneHandles.ContainsKey(networkManager))
-            {
-                return m_InvalidScene;
-            }
-            if (SceneNameToSceneHandles[networkManager].ContainsKey(sceneName))
-            {
-                foreach (var sceneHandleEntry in SceneNameToSceneHandles[networkManager][sceneName])
-                {
-                    if (!sceneHandleEntry.Value.IsAssigned)
-                    {
-                        var sceneEntry = sceneHandleEntry.Value;
-                        sceneEntry.IsAssigned = true;
-                        SceneNameToSceneHandles[networkManager][sceneName][sceneHandleEntry.Key] = sceneEntry;
-                        return sceneEntry.Scene;
-                    }
-                }
-            }
             // This is tricky since NetworkManager instances share the same scene hierarchy during integration tests.
             // TODO 2023: Determine if there is a better way to associate the active scene for client NetworkManager instances.
             var activeScene = SceneManager.GetActiveScene();
 
-            if (sceneName == activeScene.name && networkManager.SceneManager.ClientSynchronizationMode == LoadSceneMode.Additive)
+            if (sceneName == activeScene.name && NetworkManager.SceneManager.ClientSynchronizationMode == LoadSceneMode.Additive)
             {
                 // For now, just return the current active scene
                 // Note: Clients will not be able to synchronize in-scene placed NetworkObjects in an integration test for
@@ -565,88 +418,58 @@ namespace Unity.Netcode.TestHelpers.Runtime
             return m_InvalidScene;
         }
 
-        public void PopulateLoadedScenes(ref Dictionary<NetworkSceneHandle, Scene> scenesLoaded, NetworkManager networkManager)
+        public void PopulateLoadedScenes(ref Dictionary<NetworkSceneHandle, Scene> scenesLoaded)
         {
-            if (!SceneNameToSceneHandles.ContainsKey(networkManager))
-            {
-                SceneNameToSceneHandles.Add(networkManager, new Dictionary<string, Dictionary<NetworkSceneHandle, SceneEntry>>());
-            }
-
             var sceneCount = SceneManager.sceneCount;
             for (int i = 0; i < sceneCount; i++)
             {
                 var scene = SceneManager.GetSceneAt(i);
+
                 // Ignore scenes that belong to other NetworkManager instances
-
-                if (DoesANetworkManagerHoldThisScene(scene))
+                if (m_LocalSceneStore.IsClaimed(scene.handle))
                 {
                     continue;
                 }
 
-                if (!DoesSceneHaveUnassignedEntry(scene.name, networkManager))
+                if (m_LocalSceneStore.StartTracking(scene, NetworkManager, false))
                 {
-                    continue;
-                }
-
-                if (!SceneNameToSceneHandles[networkManager].ContainsKey(scene.name))
-                {
-                    SceneNameToSceneHandles[networkManager].Add(scene.name, new Dictionary<NetworkSceneHandle, SceneEntry>());
-                }
-
-                if (!SceneNameToSceneHandles[networkManager][scene.name].ContainsKey(scene.handle))
-                {
-                    var sceneEntry = new SceneEntry()
-                    {
-                        IsAssigned = false,
-                        Scene = scene
-                    };
-                    SceneNameToSceneHandles[networkManager][scene.name].Add(scene.handle, sceneEntry);
                     scenesLoaded.TryAdd(scene.handle, scene);
                 }
                 else
                 {
-                    throw new Exception($"[{networkManager.LocalClient.PlayerObject.name}][Duplicate Handle] Scene {scene.name} already has scene handle {scene.handle} registered!");
+                    throw new Exception($"[{NetworkManager.name}][Duplicate Handle] Scene {scene.name} already has scene handle {scene.handle} registered!");
                 }
             }
         }
 
-        private Dictionary<Scene, NetworkManager> m_ScenesToUnload = new Dictionary<Scene, NetworkManager>();
+        private readonly HashSet<Scene> m_ScenesToUnload = new();
 
         /// <summary>
         /// Handles unloading any scenes that might remain on a client that
         /// need to be unloaded.
         /// </summary>
-        /// <param name="networkManager"></param>
-        public void UnloadUnassignedScenes(NetworkManager networkManager = null)
+        public void UnloadUnassignedScenes()
         {
-            if (!SceneNameToSceneHandles.ContainsKey(networkManager))
+            var sceneManager = NetworkManager.SceneManager;
+            foreach (var scene in m_LocalSceneStore.UnassignedClaimedScenes())
             {
-                return;
-            }
-            var relativeSceneNameToSceneHandles = SceneNameToSceneHandles[networkManager];
-            var sceneManager = networkManager.SceneManager;
-            SceneManager.sceneUnloaded += SceneManager_SceneUnloaded;
-
-            foreach (var sceneEntry in relativeSceneNameToSceneHandles)
-            {
-                var scenHandleEntries = relativeSceneNameToSceneHandles[sceneEntry.Key];
-                foreach (var sceneHandleEntry in scenHandleEntries)
+                if (sceneManager.VerifySceneBeforeUnloading == null || sceneManager.VerifySceneBeforeUnloading.Invoke(scene))
                 {
-                    if (!sceneHandleEntry.Value.IsAssigned)
-                    {
-                        if (sceneManager.VerifySceneBeforeUnloading == null || sceneManager.VerifySceneBeforeUnloading.Invoke(sceneHandleEntry.Value.Scene))
-                        {
-                            m_ScenesToUnload.Add(sceneHandleEntry.Value.Scene, networkManager);
-                        }
-                    }
+                    m_ScenesToUnload.Add(scene);
                 }
             }
 
+            if (m_ScenesToUnload.Count == 0)
+            {
+                return;
+            }
+
+            SceneManager.sceneUnloaded += SceneManager_SceneUnloaded;
             foreach (var sceneToUnload in m_ScenesToUnload)
             {
-                SceneManager.UnloadSceneAsync(sceneToUnload.Key);
+                SceneManager.UnloadSceneAsync(sceneToUnload);
                 // Update the ScenesLoaded when we unload scenes
-                sceneManager.ScenesLoaded.Remove(sceneToUnload.Key.handle);
+                sceneManager.ScenesLoaded.Remove(sceneToUnload.handle);
             }
         }
 
@@ -655,26 +478,15 @@ namespace Unity.Netcode.TestHelpers.Runtime
         /// </summary>
         private void SceneManager_SceneUnloaded(Scene scene)
         {
-            if (m_ScenesToUnload.ContainsKey(scene))
+            if (!m_ScenesToUnload.Remove(scene))
             {
-                var networkManager = m_ScenesToUnload[scene];
-                var relativeSceneNameToSceneHandles = SceneNameToSceneHandles[networkManager];
-                if (relativeSceneNameToSceneHandles.ContainsKey(scene.name))
-                {
-                    var sceneHandleEntries = relativeSceneNameToSceneHandles[scene.name];
-                    if (sceneHandleEntries.Remove(scene.handle))
-                    {
-                        if (sceneHandleEntries.Count == 0)
-                        {
-                            relativeSceneNameToSceneHandles.Remove(scene.name);
-                        }
-                        m_ScenesToUnload.Remove(scene);
-                        if (m_ScenesToUnload.Count == 0)
-                        {
-                            SceneManager.sceneUnloaded -= SceneManager_SceneUnloaded;
-                        }
-                    }
-                }
+                return;
+            }
+            m_LocalSceneStore.StopTracking(scene.handle, scene.name);
+
+            if (m_ScenesToUnload.Count == 0)
+            {
+                SceneManager.sceneUnloaded -= SceneManager_SceneUnloaded;
             }
         }
 
@@ -682,10 +494,10 @@ namespace Unity.Netcode.TestHelpers.Runtime
         /// Integration test version that handles migrating dynamically spawned NetworkObjects to
         /// the DDOL when a scene is unloaded
         /// </summary>
-        /// <param name="networkManager"><see cref="NetworkManager"/> relative instance</param>
         /// <param name="scene">scene being unloaded</param>
-        public void MoveObjectsFromSceneToDontDestroyOnLoad(ref NetworkManager networkManager, Scene scene)
+        public void MoveObjectsFromSceneToDontDestroyOnLoad(Scene scene)
         {
+            var networkManager = NetworkManager;
             // Create a local copy of the spawned objects list since the spawn manager will adjust the list as objects
             // are despawned.
             var distributedAuthority = networkManager.DistributedAuthorityMode;
@@ -774,16 +586,14 @@ namespace Unity.Netcode.TestHelpers.Runtime
         /// <see cref="LoadSceneMode.Single"/>: Does not take preloaded scenes into consideration
         /// <see cref="LoadSceneMode.Single"/>: Does take preloaded scenes into consideration
         /// </remarks>
-        /// <param name="networkManager">relative <see cref="NetworkManager"/> instance</param>
         /// <param name="mode"><see cref="LoadSceneMode.Single"/> or <see cref="LoadSceneMode.Additive"/></param>
-        public void SetClientSynchronizationMode(ref NetworkManager networkManager, LoadSceneMode mode)
+        public void SetClientSynchronizationMode(LoadSceneMode mode)
         {
-
-            var sceneManager = networkManager.SceneManager;
+            var sceneManager = NetworkManager.SceneManager;
 
             // In client-server, we don't let client's set this value.
             // In dsitributed authority, since session owner can be promoted clients can set this value
-            if (!networkManager.DistributedAuthorityMode && !networkManager.IsServer)
+            if (!NetworkManager.DistributedAuthorityMode && !NetworkManager.IsServer)
             {
                 if (NetworkLog.CurrentLogLevel <= LogLevel.Normal)
                 {
@@ -791,7 +601,8 @@ namespace Unity.Netcode.TestHelpers.Runtime
                 }
                 return;
             }
-            else if (!networkManager.DistributedAuthorityMode && networkManager.ConnectedClientsIds.Count > (networkManager.IsHost ? 1 : 0) && sceneManager.ClientSynchronizationMode != mode)
+
+            if (!NetworkManager.DistributedAuthorityMode && NetworkManager.ConnectedClientsIds.Count > (NetworkManager.IsHost ? 1 : 0) && sceneManager.ClientSynchronizationMode != mode)
             {
                 if (NetworkLog.CurrentLogLevel <= LogLevel.Normal)
                 {
@@ -799,29 +610,16 @@ namespace Unity.Netcode.TestHelpers.Runtime
                 }
             }
 
-
-
             // For additive client synchronization, we take into consideration scenes
             // already loaded.
             if (mode == LoadSceneMode.Additive)
             {
-                if (networkManager.IsServer)
-                {
-                    sceneManager.OnSceneEvent -= SceneManager_OnSceneEvent;
-                    sceneManager.OnSceneEvent += SceneManager_OnSceneEvent;
-                }
-
-                if (!SceneNameToSceneHandles.ContainsKey(networkManager))
-                {
-                    SceneNameToSceneHandles.Add(networkManager, new Dictionary<string, Dictionary<NetworkSceneHandle, SceneEntry>>());
-                }
-
                 for (int i = 0; i < SceneManager.sceneCount; i++)
                 {
                     var scene = SceneManager.GetSceneAt(i);
 
                     // Ignore scenes that belong to other NetworkManager instances
-                    if (!DoesSceneHaveUnassignedEntry(scene.name, networkManager))
+                    if (!HasAvailableLoadedScene(scene.name))
                     {
                         continue;
                     }
@@ -839,7 +637,7 @@ namespace Unity.Netcode.TestHelpers.Runtime
                     // If the scene is not already in the ScenesLoaded list, then add it
                     if (sceneManager.ScenesLoaded.TryAdd(scene.handle, scene))
                     {
-                        StartTrackingScene(scene, true, networkManager);
+                        StartTrackingScene(scene);
                     }
                 }
             }
@@ -848,39 +646,19 @@ namespace Unity.Netcode.TestHelpers.Runtime
         }
 
         /// <summary>
-        /// During integration testing, if the server loads a scene then
-        /// we want to start tracking it.
-        /// </summary>
-        /// <param name="sceneEvent"></param>
-        private void SceneManager_OnSceneEvent(SceneEvent sceneEvent)
-        {
-            // Filter for server only scene events
-            if (!NetworkManager.IsServer || sceneEvent.ClientId != NetworkManager.ServerClientId)
-            {
-                return;
-            }
-
-            switch (sceneEvent.SceneEventType)
-            {
-                case SceneEventType.LoadComplete:
-                    {
-                        StartTrackingScene(sceneEvent.Scene, true, NetworkManager);
-                        break;
-                    }
-            }
-        }
-
-        /// <summary>
         /// Handles determining if a client should attempt to load a scene during synchronization.
         /// </summary>
         /// <param name="sceneName">name of the scene to be loaded</param>
         /// <param name="isPrimaryScene">when in client synchronization mode single, this determines if the scene is the primary active scene</param>
         /// <param name="clientSynchronizationMode">the current client synchronization mode</param>
-        /// <param name="networkManager"><see cref="NetworkManager"/>relative instance</param>
         /// <returns></returns>
-        public bool ClientShouldPassThrough(string sceneName, bool isPrimaryScene, LoadSceneMode clientSynchronizationMode, NetworkManager networkManager)
+        public bool ClientShouldPassThrough(string sceneName, bool isPrimaryScene, LoadSceneMode clientSynchronizationMode)
         {
-            var shouldPassThrough = clientSynchronizationMode == LoadSceneMode.Single ? false : DoesSceneHaveUnassignedEntry(sceneName, networkManager);
+            var shouldPassThrough = false;
+            if (clientSynchronizationMode != LoadSceneMode.Single)
+            {
+                shouldPassThrough = HasAvailableLoadedScene(sceneName);
+            }
             var activeScene = SceneManager.GetActiveScene();
 
             // If shouldPassThrough is not yet true and the scene to be loaded is the currently active scene
@@ -906,7 +684,6 @@ namespace Unity.Netcode.TestHelpers.Runtime
         {
             networkManager.SceneManager.OverrideGetAndAddNewlyLoadedSceneByName = GetAndAddNewlyLoadedSceneByName;
             networkManager.SceneManager.ExcludeSceneFromSychronization = ExcludeSceneFromSynchronizationCheck;
-            NetworkManagers.Add(networkManager);
             NetworkManagerName = networkManager.name;
             if (s_WaitForSeconds == null)
             {
@@ -924,7 +701,7 @@ namespace Unity.Netcode.TestHelpers.Runtime
 
         public void Dispose()
         {
-            NetworkManagers.Clear();
+            m_LocalSceneStore.ClearAllTrackedScenes();
             if (SceneJobProcessor != null)
             {
                 CoroutineRunner.StopCoroutine(SceneJobProcessor);
@@ -951,7 +728,139 @@ namespace Unity.Netcode.TestHelpers.Runtime
             {
                 Object.Destroy(CoroutineRunner.gameObject);
             }
+        }
 
+        public static void ClearAllClaims()
+        {
+            SceneStore.ClearAll();
+        }
+
+        private class SceneStore
+        {
+            private readonly Dictionary<string, Dictionary<NetworkSceneHandle, SceneEntry>> m_SceneNameToSceneHandles = new();
+
+            // Map of SceneHandle to the NetworkManager that has claimed that scene.
+            // Claiming NetworkManager is tracked for debugging purposes
+            private static readonly Dictionary<NetworkSceneHandle, NetworkManager> k_ClaimedSceneHandles = new();
+
+            public bool IsClaimed(NetworkSceneHandle handle)
+            {
+                return k_ClaimedSceneHandles.ContainsKey(handle);
+            }
+
+            public bool IsClaimed(NetworkSceneHandle handle, out NetworkManager claimingManager)
+            {
+                return k_ClaimedSceneHandles.TryGetValue(handle, out claimingManager);
+            }
+
+            public bool TryGetSceneEntry(Scene scene, out SceneEntry sceneEntry)
+            {
+                if (m_SceneNameToSceneHandles.TryGetValue(scene.name, out var handles))
+                {
+                    if (handles.TryGetValue(scene.handle, out sceneEntry))
+                    {
+                        return true;
+                    }
+                }
+
+                sceneEntry = default;
+                return false;
+            }
+
+            public bool StartTracking(Scene scene, NetworkManager manager, bool isAssigned)
+            {
+                if (!k_ClaimedSceneHandles.TryAdd(scene.handle, manager))
+                {
+                    Debug.LogWarning($"[SceneHandle: {scene.handle}][Client-{manager.LocalClientId}] Attempting to add duplicated tracking! Existing tracked by Client-{k_ClaimedSceneHandles[scene.handle].LocalClientId}");
+                    return false;
+                }
+
+                if (!m_SceneNameToSceneHandles.TryGetValue(scene.name, out var handles))
+                {
+                    handles = new Dictionary<NetworkSceneHandle, SceneEntry>();
+                    m_SceneNameToSceneHandles.Add(scene.name, handles);
+                }
+
+                if (!handles.ContainsKey(scene.handle))
+                {
+                    var sceneEntry = new SceneEntry()
+                    {
+                        IsAssigned = isAssigned,
+                        Scene = scene
+                    };
+                    handles.Add(scene.handle, sceneEntry);
+                    return true;
+                }
+
+                return false;
+            }
+
+            public void StopTracking(NetworkSceneHandle handle, string sceneName)
+            {
+                if (m_SceneNameToSceneHandles.TryGetValue(sceneName, out var handles))
+                {
+                    handles.Remove(handle);
+                    if (handles.Count == 0)
+                    {
+                        m_SceneNameToSceneHandles.Remove(sceneName);
+                    }
+
+                    k_ClaimedSceneHandles.Remove(handle);
+                }
+            }
+
+            public bool TryAssignSceneFromLoadedScenes(string sceneName, out Scene assignedScene)
+            {
+                assignedScene = default;
+                if (!m_SceneNameToSceneHandles.TryGetValue(sceneName, out var handles))
+                {
+                    return false;
+                }
+
+                foreach (var sceneHandleEntry in handles)
+                {
+                    if (!sceneHandleEntry.Value.IsAssigned)
+                    {
+                        var sceneEntry = sceneHandleEntry.Value;
+                        sceneEntry.IsAssigned = true;
+                        handles[sceneHandleEntry.Key] = sceneEntry;
+                        assignedScene = sceneEntry.Scene;
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            public IEnumerable<Scene> UnassignedClaimedScenes()
+            {
+                foreach (var sceneHandle in m_SceneNameToSceneHandles.Values)
+                {
+                    foreach (var sceneEntry in sceneHandle.Values)
+                    {
+                        if (!sceneEntry.IsAssigned)
+                        {
+                            yield return sceneEntry.Scene;
+                        }
+                    }
+                }
+            }
+
+            public void ClearAllTrackedScenes()
+            {
+                foreach (var trackedHandles in m_SceneNameToSceneHandles.Values)
+                {
+                    foreach (var sceneHandle in trackedHandles.Keys)
+                    {
+                        k_ClaimedSceneHandles.Remove(sceneHandle);
+                    }
+                }
+                m_SceneNameToSceneHandles.Clear();
+            }
+
+            public static void ClearAll()
+            {
+                k_ClaimedSceneHandles.Clear();
+            }
         }
     }
 }
