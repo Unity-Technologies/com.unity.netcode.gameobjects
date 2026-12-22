@@ -22,6 +22,7 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Fixed
 
+- Ensured all callbacks are wrapped with exception handling to avoid exceptions throwing into netcode internal and causing difficult to find errors. (#4285)
 
 ### Security
 
