@@ -251,7 +251,14 @@ namespace Unity.Netcode
                 networkObject.InvokeSessionOwnerPromoted(isSessionOwner);
             }
 
-            OnSessionOwnerPromoted?.Invoke(sessionOwner);
+            try
+            {
+                OnSessionOwnerPromoted?.Invoke(sessionOwner);
+            }
+            catch (Exception ex)
+            {
+                Log.Exception(ex);
+            }
         }
 
 #if ENABLE_SESSIONOWNER_PROMOTION_NOTIFICATION
@@ -1092,7 +1099,14 @@ namespace Unity.Netcode
             EditorApplication.playModeStateChanged += ModeChanged;
 #endif
             // Notify we have instantiated a new instance of NetworkManager.
-            OnInstantiated?.Invoke(this);
+            try
+            {
+                OnInstantiated?.Invoke(this);
+            }
+            catch (Exception ex)
+            {
+                Log.Exception(ex);
+            }
         }
 
         /// <summary>
@@ -1391,8 +1405,18 @@ namespace Unity.Netcode
 
                     // Notify the server that everything should be synchronized/spawned at this time.
                     SpawnManager.NotifyNetworkObjectsSynchronized();
-                    OnServerStarted?.Invoke();
-                    OnStarted?.Invoke();
+                    try
+                    {
+                        OnServerStarted?.Invoke();
+                        OnStarted?.Invoke();
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Exception(ex);
+                        // Shutdown on exception to assure everything is cleaned up correctly
+                        ShutdownInternal();
+                        return false;
+                    }
                     ConnectionManager.LocalClient.IsApproved = true;
                     return true;
                 }
@@ -1454,8 +1478,18 @@ namespace Unity.Netcode
                 }
                 else
                 {
-                    OnClientStarted?.Invoke();
-                    OnStarted?.Invoke();
+                    try
+                    {
+                        OnClientStarted?.Invoke();
+                        OnStarted?.Invoke();
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Exception(ex);
+                        // Shutdown on exception to assure everything is cleaned up correctly
+                        ShutdownInternal();
+                        return false;
+                    }
                 }
             }
             catch (Exception ex)
@@ -1561,6 +1595,7 @@ namespace Unity.Netcode
             // Notify the host that everything should be synchronized/spawned at this time.
             SpawnManager.NotifyNetworkObjectsSynchronized();
 
+            // No need to try/catch these callbacks because this function is already wrapped.
             OnServerStarted?.Invoke();
             OnClientStarted?.Invoke();
             OnStarted?.Invoke();
@@ -1740,21 +1775,27 @@ namespace Unity.Netcode
             NetworkTickSystem = null;
 
 
-            if (localClient.IsClient)
+            try
             {
-                // If we were a client, we want to know if we were a host
-                // client or not. (why we pass in "IsServer")
-                OnClientStopped?.Invoke(localClient.IsServer);
-            }
+                if (localClient.IsClient)
+                {
+                    // If we were a client, we want to know if we were a host
+                    // client or not. (why we pass in "IsServer")
+                    OnClientStopped?.Invoke(localClient.IsServer);
+                }
+                if (localClient.IsServer)
+                {
+                    // If we were a server, we want to know if we were a host
+                    // or not. (why we pass in "IsClient")
+                    OnServerStopped?.Invoke(localClient.IsClient);
+                }
 
-            if (localClient.IsServer)
+                OnStopped?.Invoke();
+            }
+            catch (Exception ex)
             {
-                // If we were a server, we want to know if we were a host
-                // or not. (why we pass in "IsClient")
-                OnServerStopped?.Invoke(localClient.IsClient);
+                Log.Exception(ex);
             }
-
-            OnStopped?.Invoke();
         }
 
         // Ensures that the NetworkManager is cleaned up before DestroyInternal is run on NetworkObjects and NetworkBehaviours when quitting the application.
@@ -1792,10 +1833,18 @@ namespace Unity.Netcode
             DestroyInternal();
         }
 
+        private bool m_IsDestroyed = false;
+
         // Internal destroy method that can't be overridden by derived classes.
         // Note that this gets also called manually by OnSceneUnloaded and OnApplicationQuit
         private void DestroyInternal()
         {
+            if (m_IsDestroyed)
+            {
+                return;
+            }
+            m_IsDestroyed = true;
+
             if (Log == null)
             {
                 Log = new ContextualLogger(this);
