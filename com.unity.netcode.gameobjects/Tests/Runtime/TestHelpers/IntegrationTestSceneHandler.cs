@@ -743,12 +743,12 @@ namespace Unity.Netcode.TestHelpers.Runtime
             // Claiming NetworkManager is tracked for debugging purposes
             private static readonly Dictionary<NetworkSceneHandle, NetworkManager> k_ClaimedSceneHandles = new();
 
-            public static bool IsClaimed(NetworkSceneHandle handle)
+            public bool IsClaimed(NetworkSceneHandle handle)
             {
                 return k_ClaimedSceneHandles.ContainsKey(handle);
             }
 
-            public static bool IsClaimed(NetworkSceneHandle handle, out NetworkManager claimingManager)
+            public bool IsClaimed(NetworkSceneHandle handle, out NetworkManager claimingManager)
             {
                 return k_ClaimedSceneHandles.TryGetValue(handle, out claimingManager);
             }
