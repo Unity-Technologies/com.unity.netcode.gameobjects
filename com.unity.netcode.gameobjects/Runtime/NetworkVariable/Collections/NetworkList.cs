@@ -185,16 +185,7 @@ namespace Unity.Netcode
             if (m_DirtyEvents.Count == 0)
             {
                 m_LastSentList.Clear();
-                if (m_LastSentList.Capacity < m_List.Count)
-                {
-                    m_LastSentList.Capacity = m_List.Count;
-                }
-
-                // AddRange is avoided because Mono's InsertRange allocates a temporary array.
-                for (int i = 0; i < m_List.Count; i++)
-                {
-                    m_LastSentList.Add(m_List[i]);
-                }
+                m_LastSentList.AddRange(m_List);
                 m_HasLastSentList = true;
             }
         }
@@ -578,14 +569,7 @@ namespace Unity.Netcode
         /// <returns>The index of the <see cref="item"/> if found in the list; otherwise, -1.</returns>
         public int IndexOf(T item)
         {
-            for (int i = 0; i < m_List.Count; i++)
-            {
-                if (m_List[i].Equals(item))
-                {
-                    return i;
-                }
-            }
-            return -1;
+            return m_List.IndexOf(item);
         }
 
         /// <summary>
