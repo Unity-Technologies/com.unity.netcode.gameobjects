@@ -34,17 +34,18 @@ namespace Unity.Netcode.GameObjects.Editor.CodeGen
                     return m_SelfAssembly;
                 }
 
+                // The resolver lives for a single Process() call, so the simple name is a stable cache key.
+                // Checking the cache before FindFile avoids re-scanning references on every type resolution.
+                if (m_AssemblyCache.TryGetValue(name.Name, out var result))
+                {
+                    return result;
+                }
+
                 var fileName = FindFile(name);
                 if (fileName == null)
                 {
+                    m_AssemblyCache.Add(name.Name, null);
                     return null;
-                }
-
-                var lastWriteTime = File.GetLastWriteTime(fileName);
-                var cacheKey = $"{fileName}{lastWriteTime}";
-                if (m_AssemblyCache.TryGetValue(cacheKey, out var result))
-                {
-                    return result;
                 }
 
                 parameters.AssemblyResolver = this;
@@ -57,7 +58,7 @@ namespace Unity.Netcode.GameObjects.Editor.CodeGen
                 }
 
                 var assemblyDefinition = AssemblyDefinition.ReadAssembly(ms, parameters);
-                m_AssemblyCache.Add(cacheKey, assemblyDefinition);
+                m_AssemblyCache.Add(name.Name, assemblyDefinition);
 
                 return assemblyDefinition;
             }
@@ -65,14 +66,16 @@ namespace Unity.Netcode.GameObjects.Editor.CodeGen
 
         private string FindFile(AssemblyNameReference name)
         {
-            var fileName = m_AssemblyReferences.FirstOrDefault(r => Path.GetFileName(r) == $"{name.Name}.dll");
+            var dllName = $"{name.Name}.dll";
+            var fileName = m_AssemblyReferences.FirstOrDefault(r => Path.GetFileName(r) == dllName);
             if (fileName != null)
             {
                 return fileName;
             }
 
             // perhaps the type comes from an exe instead
-            fileName = m_AssemblyReferences.FirstOrDefault(r => Path.GetFileName(r) == $"{name.Name}.exe");
+            var exeName = $"{name.Name}.exe";
+            fileName = m_AssemblyReferences.FirstOrDefault(r => Path.GetFileName(r) == exeName);
             if (fileName != null)
             {
                 return fileName;
