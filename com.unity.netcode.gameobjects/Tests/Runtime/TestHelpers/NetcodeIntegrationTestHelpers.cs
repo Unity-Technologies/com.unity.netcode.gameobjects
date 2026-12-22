@@ -164,7 +164,7 @@ namespace Unity.Netcode.TestHelpers.Runtime
         {
             foreach (var handler in ClientSceneHandlers)
             {
-                handler.Dispose();
+                handler.ClearSceneTracking();
             }
             ClientSceneHandlers.Clear();
         }
