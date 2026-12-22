@@ -13,15 +13,18 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Changed
 
+- `NetworkList<T>` now stores its elements in managed memory instead of native containers.
 
 ### Deprecated
 
+- `NetworkList<T>.AsNativeArray()` now returns a copy of the list. Use `NetworkVariable<NativeList<T>>` and `Value.AsReadOnly()` instead.
 
 ### Removed
 
 
 ### Fixed
 
+- Fixed false-positive native memory leak reports on CoreCLR when exiting Play mode, caused by `NetworkList<T>` instances that Unity creates on asset load.
 
 ### Security
 

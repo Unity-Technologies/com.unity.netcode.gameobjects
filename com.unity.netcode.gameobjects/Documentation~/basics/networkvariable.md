@@ -577,14 +577,7 @@ public class PlayerState : NetworkBehaviour
     /// A list of team members active "area weapon boosters" that can be applied if the local player
     /// is within their range.
     /// </summary>
-    private NetworkList<AreaWeaponBooster> TeamAreaWeaponBoosters;
-
-    void Awake()
-    {
-        //NetworkList can't be initialized at declaration time like NetworkVariable. It must be initialized in Awake instead.
-        //If you do initialize at declaration, you will run into Memory leak errors.
-        TeamAreaWeaponBoosters = new NetworkList<AreaWeaponBooster>();
-    }
+    private NetworkList<AreaWeaponBooster> TeamAreaWeaponBoosters = new NetworkList<AreaWeaponBooster>();
 
     void Start()
     {
