@@ -73,6 +73,8 @@ namespace DocumentationCodeSamples
         public float Duration;
 
         /// <summary>Reads or writes the booster fields.</summary>
+        /// <param name="serializer">The serializer used to read or write.</param>
+        /// <typeparam name="T">The reader or writer type.</typeparam>
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             if (serializer.IsReader)
@@ -90,6 +92,8 @@ namespace DocumentationCodeSamples
         }
 
         /// <summary>Returns true if both boosters have the same values.</summary>
+        /// <param name="other">The booster to compare with.</param>
+        /// <returns>True if the boosters are equal.</returns>
         public bool Equals(WeaponBooster other)
         {
             return PowerAmplifier == other.PowerAmplifier && Duration == other.Duration;
@@ -115,6 +119,8 @@ namespace DocumentationCodeSamples
         /// <summary>World position of the area's center.</summary>
         public Vector3 Location;
         /// <summary>Reads or writes the area booster fields.</summary>
+        /// <param name="serializer">The serializer used to read or write.</param>
+        /// <typeparam name="T">The reader or writer type.</typeparam>
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             if (serializer.IsReader)
@@ -138,6 +144,8 @@ namespace DocumentationCodeSamples
         }
 
         /// <summary>Returns true if both area boosters have the same values.</summary>
+        /// <param name="other">The area booster to compare with.</param>
+        /// <returns>True if the area boosters are equal.</returns>
         public bool Equals(AreaWeaponBooster other)
         {
             return ApplyWeaponBooster.Equals(other.ApplyWeaponBooster) && Radius == other.Radius && Location == other.Location;
