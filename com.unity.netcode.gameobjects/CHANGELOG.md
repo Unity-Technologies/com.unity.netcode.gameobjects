@@ -16,7 +16,7 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Deprecated
 
-- `NetworkList<T>.AsNativeArray()` now returns a copy of the list that is valid until the end of the frame and can't be used in jobs. Use `NetworkVariable<NativeList<T>>` and `Value.AsReadOnly()` instead.
+- `NetworkList<T>.AsNativeArray()` is deprecated. It now returns a copy of the list in native memory that stays allocated until the `NetworkObject` despawns. Use `NetworkVariable<NativeList<T>>` and `Value.AsReadOnly()` instead.
 
 ### Removed
 
