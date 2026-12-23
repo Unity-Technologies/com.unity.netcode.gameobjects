@@ -117,6 +117,10 @@ namespace Unity.Netcode.GameObjects.EditorTests
             return testStruct;
         }
 
+        private ulong GetRandomULong() => ((ulong)m_Random.Next() << 32) + (ulong)m_Random.Next();
+
+        protected EntityId GetRandomEntityId() => EntityId.FromULong(GetRandomULong());
+
         private void RunTestWithWriteType<T>(T val, WriteType wt, FastBufferWriter.ForPrimitives _ = default) where T : unmanaged
         {
             switch (wt)
@@ -262,6 +266,10 @@ namespace Unity.Netcode.GameObjects.EditorTests
                 RunTestWithWriteType(new Ray2D(
                     new Vector2((float)random.NextDouble(), (float)random.NextDouble()),
                     new Vector2((float)random.NextDouble(), (float)random.NextDouble())), writeType);
+            }
+            else if (testType == typeof(EntityId))
+            {
+                RunTestWithWriteType(GetRandomEntityId(), writeType);
             }
             else if (testType == typeof(TestStruct))
             {
@@ -614,6 +622,10 @@ namespace Unity.Netcode.GameObjects.EditorTests
                         new Vector2((float) random.NextDouble(), (float) random.NextDouble()),
                         new Vector2((float) random.NextDouble(), (float) random.NextDouble())),
                 }, writeType);
+            }
+            else if (testType == typeof(EntityId))
+            {
+                RunTypeTestLocal(new[] { GetRandomEntityId(), GetRandomEntityId(), GetRandomEntityId() }, writeType);
             }
             else if (testType == typeof(TestStruct))
             {
@@ -970,6 +982,10 @@ namespace Unity.Netcode.GameObjects.EditorTests
                         new Vector2((float) random.NextDouble(), (float) random.NextDouble()),
                         new Vector2((float) random.NextDouble(), (float) random.NextDouble())),
                 }, Allocator.Temp), writeType);
+            }
+            else if (testType == typeof(EntityId))
+            {
+                RunTypeTestLocal(new NativeArray<EntityId>(new[] { GetRandomEntityId(), GetRandomEntityId(), GetRandomEntityId() }, Allocator.Temp), writeType);
             }
             else if (testType == typeof(TestStruct))
             {
@@ -1331,6 +1347,10 @@ namespace Unity.Netcode.GameObjects.EditorTests
                         new Vector2((float) random.NextDouble(), (float) random.NextDouble()),
                         new Vector2((float) random.NextDouble(), (float) random.NextDouble())),
                 }, Allocator.Temp), writeType);
+            }
+            else if (testType == typeof(EntityId))
+            {
+                RunTypeTestLocal(new NativeArray<EntityId>(new[] { GetRandomEntityId(), GetRandomEntityId(), GetRandomEntityId() }, Allocator.Temp), writeType);
             }
             else if (testType == typeof(TestStruct))
             {
