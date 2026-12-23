@@ -618,7 +618,8 @@ namespace Unity.Netcode.GameObjects.Editor.CodeGen
             typeof(Color32),
             typeof(Ray),
             typeof(Ray2D),
-            typeof(EntityId)
+            typeof(EntityId),
+            typeof(Hash128)
         };
         internal static readonly Type[] SpecialCaseTypes = new[]
         {

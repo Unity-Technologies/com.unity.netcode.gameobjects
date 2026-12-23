@@ -75,6 +75,8 @@ namespace Unity.Netcode
         public void SerializeValue(ref Pose[] value) => m_Reader.ReadValueSafe(out value);
         public void SerializeValue(ref EntityId value) => m_Reader.ReadValueSafe(out value);
         public void SerializeValue(ref EntityId[] value) => m_Reader.ReadValueSafe(out value);
+        public void SerializeValue(ref Hash128 value) => m_Reader.ReadValueSafe(out value);
+        public void SerializeValue(ref Hash128[] value) => m_Reader.ReadValueSafe(out value);
 
         public void SerializeValue(ref Color value) => m_Reader.ReadValueSafe(out value);
         public void SerializeValue(ref Color[] value) => m_Reader.ReadValueSafe(out value);
@@ -136,6 +138,8 @@ namespace Unity.Netcode
         public void SerializeValuePreChecked(ref Pose[] value) => m_Reader.ReadValue(out value);
         public void SerializeValuePreChecked(ref EntityId value) => m_Reader.ReadValue(out value);
         public void SerializeValuePreChecked(ref EntityId[] value) => m_Reader.ReadValue(out value);
+        public void SerializeValuePreChecked(ref Hash128 value) => m_Reader.ReadValue(out value);
+        public void SerializeValuePreChecked(ref Hash128[] value) => m_Reader.ReadValue(out value);
 
         public void SerializeValuePreChecked(ref Color value) => m_Reader.ReadValue(out value);
         public void SerializeValuePreChecked(ref Color[] value) => m_Reader.ReadValue(out value);

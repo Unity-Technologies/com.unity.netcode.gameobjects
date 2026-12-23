@@ -1414,6 +1414,20 @@ namespace Unity.Netcode
         public void ReadValue(out EntityId[] value) => ReadUnmanaged(out value);
 
         /// <summary>
+        /// Read a Hash128
+        /// </summary>
+        /// <param name="value">the value to read</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void ReadValue(out Hash128 value) => ReadUnmanaged(out value);
+
+        /// <summary>
+        /// Read a Hash128 array
+        /// </summary>
+        /// <param name="value">the values to read</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void ReadValue(out Hash128[] value) => ReadUnmanaged(out value);
+
+        /// <summary>
         /// Read a Color
         /// </summary>
         /// <param name="value">the value to read</param>
@@ -1629,6 +1643,26 @@ namespace Unity.Netcode
         /// <param name="value">the values to read</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void ReadValueSafe(out EntityId[] value) => ReadUnmanagedSafe(out value);
+
+        /// <summary>
+        /// Read a Hash128
+        ///
+        /// "Safe" version - automatically performs bounds checking. Less efficient than bounds checking
+        /// for multiple reads at once by calling TryBeginRead.
+        /// </summary>
+        /// <param name="value">the value to read</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void ReadValueSafe(out Hash128 value) => ReadUnmanagedSafe(out value);
+
+        /// <summary>
+        /// Read a Hash128 array
+        ///
+        /// "Safe" version - automatically performs bounds checking. Less efficient than bounds checking
+        /// for multiple reads at once by calling TryBeginRead.
+        /// </summary>
+        /// <param name="value">the values to read</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void ReadValueSafe(out Hash128[] value) => ReadUnmanagedSafe(out value);
 
         /// <summary>
         /// Read a Color

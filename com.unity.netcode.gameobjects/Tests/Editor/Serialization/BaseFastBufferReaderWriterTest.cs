@@ -121,6 +121,8 @@ namespace Unity.Netcode.GameObjects.EditorTests
 
         protected EntityId GetRandomEntityId() => EntityId.FromULong(GetRandomULong());
 
+        protected Hash128 GetRandomHash128() => new Hash128(GetRandomULong(), GetRandomULong());
+
         private void RunTestWithWriteType<T>(T val, WriteType wt, FastBufferWriter.ForPrimitives _ = default) where T : unmanaged
         {
             switch (wt)
@@ -270,6 +272,10 @@ namespace Unity.Netcode.GameObjects.EditorTests
             else if (testType == typeof(EntityId))
             {
                 RunTestWithWriteType(GetRandomEntityId(), writeType);
+            }
+            else if (testType == typeof(Hash128))
+            {
+                RunTestWithWriteType(GetRandomHash128(), writeType);
             }
             else if (testType == typeof(TestStruct))
             {
@@ -626,6 +632,10 @@ namespace Unity.Netcode.GameObjects.EditorTests
             else if (testType == typeof(EntityId))
             {
                 RunTypeTestLocal(new[] { GetRandomEntityId(), GetRandomEntityId(), GetRandomEntityId() }, writeType);
+            }
+            else if (testType == typeof(Hash128))
+            {
+                RunTypeTestLocal(new[] { GetRandomHash128(), GetRandomHash128(), GetRandomHash128() }, writeType);
             }
             else if (testType == typeof(TestStruct))
             {
@@ -986,6 +996,10 @@ namespace Unity.Netcode.GameObjects.EditorTests
             else if (testType == typeof(EntityId))
             {
                 RunTypeTestLocal(new NativeArray<EntityId>(new[] { GetRandomEntityId(), GetRandomEntityId(), GetRandomEntityId() }, Allocator.Temp), writeType);
+            }
+            else if (testType == typeof(Hash128))
+            {
+                RunTypeTestLocal(new NativeArray<Hash128>(new[] { GetRandomHash128(), GetRandomHash128(), GetRandomHash128() }, Allocator.Temp), writeType);
             }
             else if (testType == typeof(TestStruct))
             {
@@ -1351,6 +1365,10 @@ namespace Unity.Netcode.GameObjects.EditorTests
             else if (testType == typeof(EntityId))
             {
                 RunTypeTestLocal(new NativeArray<EntityId>(new[] { GetRandomEntityId(), GetRandomEntityId(), GetRandomEntityId() }, Allocator.Temp), writeType);
+            }
+            else if (testType == typeof(Hash128))
+            {
+                RunTypeTestLocal(new NativeArray<Hash128>(new[] { GetRandomHash128(), GetRandomHash128(), GetRandomHash128() }, Allocator.Temp), writeType);
             }
             else if (testType == typeof(TestStruct))
             {

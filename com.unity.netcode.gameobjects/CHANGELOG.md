@@ -10,7 +10,7 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Added
 
-- `UnityEngine.EntityId` now has built-in serialization, so you can use it and its arrays directly in RPCs, `NetworkVariable`s and `INetworkSerializable` types.
+- `UnityEngine.EntityId` and `UnityEngine.Hash128` now have built-in serialization, so you can use them and their arrays directly in RPCs, `NetworkVariable`s and `INetworkSerializable` types.
 
 ### Changed
 

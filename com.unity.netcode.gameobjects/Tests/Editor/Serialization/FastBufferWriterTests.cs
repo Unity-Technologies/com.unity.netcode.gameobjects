@@ -460,7 +460,7 @@ namespace Unity.Netcode.GameObjects.EditorTests
                 typeof(ByteEnum), typeof(SByteEnum), typeof(ShortEnum), typeof(UShortEnum), typeof(IntEnum),
                 typeof(UIntEnum), typeof(LongEnum), typeof(ULongEnum), typeof(Vector2), typeof(Vector3),
                 typeof(Vector2Int), typeof(Vector3Int), typeof(Vector4), typeof(Quaternion), typeof(Pose), typeof(Color),
-                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(EntityId), typeof(TestStruct))]
+                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(EntityId), typeof(Hash128), typeof(TestStruct))]
             Type testType,
             [Values] WriteType writeType)
         {
@@ -474,7 +474,7 @@ namespace Unity.Netcode.GameObjects.EditorTests
                 typeof(ByteEnum), typeof(SByteEnum), typeof(ShortEnum), typeof(UShortEnum), typeof(IntEnum),
                 typeof(UIntEnum), typeof(LongEnum), typeof(ULongEnum), typeof(Vector2), typeof(Vector3),
                 typeof(Vector2Int), typeof(Vector3Int), typeof(Vector4), typeof(Quaternion), typeof(Pose), typeof(Color),
-                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(EntityId), typeof(TestStruct))]
+                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(EntityId), typeof(Hash128), typeof(TestStruct))]
             Type testType,
             [Values] WriteType writeType)
         {
@@ -488,7 +488,7 @@ namespace Unity.Netcode.GameObjects.EditorTests
                 typeof(ByteEnum), typeof(SByteEnum), typeof(ShortEnum), typeof(UShortEnum), typeof(IntEnum),
                 typeof(UIntEnum), typeof(LongEnum), typeof(ULongEnum), typeof(Vector2), typeof(Vector3),
                 typeof(Vector2Int), typeof(Vector3Int), typeof(Vector4), typeof(Quaternion), typeof(Pose), typeof(Color),
-                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(EntityId), typeof(TestStruct))]
+                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(EntityId), typeof(Hash128), typeof(TestStruct))]
             Type testType,
             [Values] WriteType writeType)
         {
@@ -503,7 +503,7 @@ namespace Unity.Netcode.GameObjects.EditorTests
                 typeof(ByteEnum), typeof(SByteEnum), typeof(ShortEnum), typeof(UShortEnum), typeof(IntEnum),
                 typeof(UIntEnum), typeof(LongEnum), typeof(ULongEnum), typeof(Vector2), typeof(Vector3),
                 typeof(Vector2Int), typeof(Vector3Int), typeof(Vector4), typeof(Quaternion), typeof(Pose), typeof(Color),
-                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(EntityId), typeof(TestStruct))]
+                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(EntityId), typeof(Hash128), typeof(TestStruct))]
             Type testType,
             [Values] WriteType writeType)
         {
