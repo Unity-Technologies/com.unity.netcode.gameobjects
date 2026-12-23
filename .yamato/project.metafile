@@ -16,6 +16,7 @@
     # base --> Indicates the base operating system for build operations (e.g., win, mac)
     # architecture --> CPU architecture of the agent, i.e. of the Editor installed by unity-downloader-cli (e.g., x64, arm64). Every test_platforms entry defines it
     # target_architecture --> Player ABI, only defined where it differs from the agent architecture (e.g., armv7 for Android)
+    # editor_component --> unity-downloader-cli component for the target platform (mobile_build only)
 
 
 # SMALL AGENT CONFIGURATION---------------------------------------------------------------------------------------------------
@@ -80,39 +81,42 @@ test_platforms:
     mobile_build:
         - name: android
           type: Unity::VM
-          image: package-ci/win10:v4
+          image: package-ci/ubuntu-22.04:v4
           flavor: b1.large
           larger_flavor: b1.xlarge
           standalone: Android
-          base: win
+          base: linux
           architecture: x64
           target_architecture: armv7
+          editor_component: android
         # iOS modern builds are ARM64-only, thus no testing with armv7
         - name: ios-arm64
           type: Unity::VM::osx
-          image: package-ci/macos-13:v4
+          image: package-ci/macos-27-arm64:v4
           flavor: m1.mac
           larger_flavor: m1.mac
+          model: M1
           standalone: IOS
           base: mac
-          architecture: x64 # package-ci/macos-13:v4 without a model is an Intel VM
+          architecture: arm64
           target_architecture: arm64
+          editor_component: ios
     mobile_test:
         - name: android
           type: Unity::mobile::shield
-          image: package-ci/win10:v4
+          image: package-ci/ubuntu-22.04:v4
           flavor: b1.large
           larger_flavor: b1.xlarge
           standalone: Android
-          base: win
+          base: linux
           architecture: x64
           target_architecture: armv7
         - name: ios-arm64
           type: Unity::mobile::iPhone
-          image: package-ci/macos-13-arm64:v4
+          image: package-ci/macos-27-arm64:v4
           flavor: m1.mac
           larger_flavor: m1.mac
-          model: 13
+          model: 15
           standalone: IOS
           base: mac
           architecture: arm64
@@ -143,14 +147,14 @@ test_platforms:
         #   architecture: x64
         - name: GameCoreXboxOne
           type: Unity::VM
-          image: package-ci/win10-xbox:v4
+          image: package-ci/win10-xbox:v4.91.0  # Pinned: v4.92.0 makes the 6000.7.0b8 editor's GDK discovery fail. Unpin once the image is fixed.
           flavor: b1.large
           larger_flavor: b1.xlarge
           standalone: GameCoreXboxOne
           architecture: x64
         - name: GameCoreScarlett
           type: Unity::VM
-          image: package-ci/win10-xbox:v4
+          image: package-ci/win10-xbox:v4.91.0  # Pinned: v4.92.0 makes the 6000.7.0b8 editor's GDK discovery fail. Unpin once the image is fixed.
           flavor: b1.large
           larger_flavor: b1.xlarge
           standalone: GameCoreScarlett
@@ -181,14 +185,14 @@ test_platforms:
         #   architecture: x64
         - name: GameCoreXboxOne
           type: Unity::console::xbox
-          image: package-ci/win10-xbox:v4
+          image: package-ci/win10-xbox:v4.91.0  # Pinned: v4.92.0 makes the 6000.7.0b8 editor's GDK discovery fail. Unpin once the image is fixed.
           flavor: b1.large
           larger_flavor: b1.xlarge
           standalone: GameCoreXboxOne
           architecture: x64
         - name: GameCoreScarlett
           type: Unity::console::scarlett
-          image: package-ci/win10-xbox:v4
+          image: package-ci/win10-xbox:v4.91.0  # Pinned: v4.92.0 makes the 6000.7.0b8 editor's GDK discovery fail. Unpin once the image is fixed.
           flavor: b1.large
           larger_flavor: b1.xlarge
           standalone: GameCoreScarlett
@@ -273,3 +277,13 @@ num_test_retries: 1
 # Passed into --timeout
 test_timeout: 1800
 
+## Timeout in hours for jobs that build standalone players
+# The build can sometimes cause OOM crashes that restart the yamato machine
+# After a restart, the job stalls for many hours before yamato will mark the job as failed.
+# Configure a shorter timeout for build jobs so the job fails faster.
+build_timeout: 1.5
+
+## Extra editor args for jobs that build standalone players.
+# UUM-166932 causes mad memory usage with msbuild on trunk resulting in OOM crashes during the build.
+# Disable msbuild until this is resolved.
+standalone_build_editor_args: --extra-editor-arg=-disable-msbuild

@@ -410,7 +410,7 @@ namespace Unity.Netcode
         /// <summary>
         /// The SceneManagerHandler implementation
         /// </summary>
-        internal ISceneManagerHandler SceneManagerHandler = new DefaultSceneManagerHandler();
+        internal ISceneManagerHandler SceneManagerHandler;
 
         internal readonly Dictionary<Guid, SceneEventProgress> SceneEventProgressTracking = new Dictionary<Guid, SceneEventProgress>();
 
@@ -825,18 +825,17 @@ namespace Unity.Netcode
         /// <param name="mode"><see cref="LoadSceneMode"/> for initial client synchronization</param>
         public void SetClientSynchronizationMode(LoadSceneMode mode)
         {
-            var networkManager = NetworkManager;
-            SceneManagerHandler.SetClientSynchronizationMode(ref networkManager, mode);
+            SceneManagerHandler.SetClientSynchronizationMode(mode);
         }
 
         /// <summary>
         /// Constructor
         /// </summary>
         /// <param name="networkManager">one <see cref="NetworkManager"/> instance per <see cref="NetworkSceneManager"/> instance</param>
-        /// <param name="sceneEventDataPoolSize">maximum <see cref="SceneEventData"/> pool size</param>
         internal NetworkSceneManager(NetworkManager networkManager)
         {
             NetworkManager = networkManager;
+            SceneManagerHandler = new DefaultSceneManagerHandler(networkManager);
             SceneEventDataStore = new Dictionary<uint, SceneEventData>();
             m_NetworkDelivery = MessageDeliveryType<SceneEventMessage>.DefaultDelivery;
 
@@ -857,7 +856,7 @@ namespace Unity.Netcode
                     var loadedScene = SceneManager.GetSceneAt(i);
                     UpdateServerClientSceneHandle(loadedScene.handle, loadedScene.handle, loadedScene);
                 }
-                SceneManagerHandler.PopulateLoadedScenes(ref ScenesLoaded, NetworkManager);
+                SceneManagerHandler.PopulateLoadedScenes(ref ScenesLoaded);
             }
 
             // Add to the server to client scene handle table
@@ -878,7 +877,7 @@ namespace Unity.Netcode
                     var loadedScene = SceneManager.GetSceneAt(i);
                     UpdateServerClientSceneHandle(loadedScene.handle, loadedScene.handle, loadedScene);
                 }
-                SceneManagerHandler.PopulateLoadedScenes(ref ScenesLoaded, NetworkManager);
+                SceneManagerHandler.PopulateLoadedScenes(ref ScenesLoaded);
             }
         }
 
@@ -929,8 +928,6 @@ namespace Unity.Netcode
         /// an additional level of security and/or validation that the scene being loaded in the specified
         /// loading mode is "a valid scene to be loaded in the LoadSceneMode specified".
         /// </summary>
-        /// <param name="sceneIndex">index into ScenesInBuild</param>
-        /// <param name="loadSceneMode">LoadSceneMode the scene is going to be loaded</param>
         /// <returns>true (Valid) or false (Invalid)</returns>
         internal bool ValidateSceneBeforeLoading(uint sceneHash, LoadSceneMode loadSceneMode)
         {
@@ -1002,7 +999,7 @@ namespace Unity.Netcode
                         if (!ScenesLoaded.ContainsKey(sceneLoaded.handle))
                         {
                             ScenesLoaded.Add(sceneLoaded.handle, sceneLoaded);
-                            SceneManagerHandler.StartTrackingScene(sceneLoaded, true, NetworkManager);
+                            SceneManagerHandler.StartTrackingScene(sceneLoaded);
                             return sceneLoaded;
                         }
                     }
@@ -1312,8 +1309,6 @@ namespace Unity.Netcode
                 }
             }
 
-            var networkManager = NetworkManager;
-
             var sceneEventData = BeginSceneEvent();
             sceneEventData.SceneEventProgressId = sceneEventProgress.Guid;
             sceneEventData.SceneEventType = SceneEventType.Unload;
@@ -1331,7 +1326,7 @@ namespace Unity.Netcode
             // Any NetworkObjects marked to not be destroyed with a scene and reside within the scene about to be unloaded
             // should be migrated temporarily into the DDOL, once the scene is unloaded they will be migrated into the
             // currently active scene.
-            SceneManagerHandler.MoveObjectsFromSceneToDontDestroyOnLoad(ref networkManager, scene);
+            SceneManagerHandler.MoveObjectsFromSceneToDontDestroyOnLoad(scene);
 
             if (!RemoveServerClientSceneHandle(sceneEventData.SceneHandle, scene.handle))
             {
@@ -1377,8 +1372,7 @@ namespace Unity.Netcode
             // Any NetworkObjects marked to not be destroyed with a scene and reside within the scene about to be unloaded
             // should be migrated temporarily into the DDOL, once the scene is unloaded they will be migrated into the
             // currently active scene.
-            var networkManager = NetworkManager;
-            SceneManagerHandler.MoveObjectsFromSceneToDontDestroyOnLoad(ref networkManager, scene);
+            SceneManagerHandler.MoveObjectsFromSceneToDontDestroyOnLoad(scene);
             m_IsSceneEventActive = true;
             var sceneEventProgress = new SceneEventProgress(NetworkManager)
             {
@@ -1393,7 +1387,7 @@ namespace Unity.Netcode
 
             var sceneUnload = SceneManagerHandler.UnloadSceneAsync(scene, sceneEventProgress);
 
-            SceneManagerHandler.StopTrackingScene(sceneHandle, sceneName, NetworkManager);
+            SceneManagerHandler.StopTrackingScene(sceneHandle, sceneName);
 
             // Remove our server to scene handle lookup
             if (!RemoveServerClientSceneHandle(sceneEventData.SceneHandle, sceneHandle))
@@ -1514,7 +1508,7 @@ namespace Unity.Netcode
             }
             // clear out our scenes loaded list
             ScenesLoaded.Clear();
-            SceneManagerHandler.ClearSceneTracking(NetworkManager);
+            SceneManagerHandler.ClearSceneTracking();
         }
 
         /// <summary>
@@ -2189,7 +2183,7 @@ namespace Unity.Netcode
             // it should pass through to post load processing (ClientLoadedSynchronization).
             // For ClientSynchronizationMode LoadSceneMode.Additive, if the scene is already loaded or the active scene is the scene to be loaded (does not require it to
             // be the initial primary scene) then go ahead and pass through to post load processing (ClientLoadedSynchronization).
-            var shouldPassThrough = SceneManagerHandler.ClientShouldPassThrough(sceneName, sceneHash == sceneEventData.SceneHash, ClientSynchronizationMode, NetworkManager);
+            var shouldPassThrough = SceneManagerHandler.ClientShouldPassThrough(sceneName, sceneHash == sceneEventData.SceneHash, ClientSynchronizationMode);
 
             if (!shouldPassThrough)
             {
@@ -2238,7 +2232,7 @@ namespace Unity.Netcode
         {
             var sceneEventData = SceneEventDataStore[sceneEventId];
             var sceneName = SceneNameFromHash(sceneEventData.ClientSceneHash);
-            var nextScene = SceneManagerHandler.GetSceneFromLoadedScenes(sceneName, NetworkManager);
+            var nextScene = SceneManagerHandler.GetSceneFromLoadedScenes(sceneName);
             if (!nextScene.IsValid())
             {
                 nextScene = GetAndAddNewlyLoadedSceneByName(sceneName);
@@ -2472,7 +2466,7 @@ namespace Unity.Netcode
                             // scene not synchronized by the server will remain loaded)
                             if (PostSynchronizationSceneUnloading && ClientSynchronizationMode == LoadSceneMode.Additive)
                             {
-                                SceneManagerHandler.UnloadUnassignedScenes(NetworkManager);
+                                SceneManagerHandler.UnloadUnassignedScenes();
                             }
 
                             // Client is now synchronized and fully "connected".  This also means the client can send "RPCs" at this time
@@ -2778,7 +2772,7 @@ namespace Unity.Netcode
                             // used if the server is synchronizing the same scenes (i.e. if a matching scene is already loaded on the
                             // client side, then that scene will be used as opposed to loading another scene). This allows for clients
                             // to reconnect to a network session without having to unload all of the scenes and reload all of the scenes.
-                            SceneManagerHandler.PopulateLoadedScenes(ref ScenesLoaded, NetworkManager);
+                            SceneManagerHandler.PopulateLoadedScenes(ref ScenesLoaded);
                         }
                     }
                     HandleClientSceneEvent(sceneEventData.SceneEventId);
