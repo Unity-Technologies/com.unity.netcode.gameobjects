@@ -4,6 +4,7 @@ using UnityEngine;
 namespace DocumentationCodeSamples
 {
     #region PlayerStateWithBoosters
+    /// <summary>Tracks weapon boosters for a player.</summary>
     public class PlayerState : NetworkBehaviour
     {
         // ^^^^^^^ including all code from previous example ^^^^^^^
@@ -33,6 +34,7 @@ namespace DocumentationCodeSamples
             }
         }
 
+        /// <summary>Subscribes to list change events.</summary>
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
@@ -65,9 +67,12 @@ namespace DocumentationCodeSamples
     /// </summary>
     public struct WeaponBooster : INetworkSerializable, System.IEquatable<WeaponBooster>
     {
+        /// <summary>Multiplier applied to weapon power.</summary>
         public float PowerAmplifier;
+        /// <summary>How long the booster lasts, in seconds.</summary>
         public float Duration;
 
+        /// <summary>Reads or writes the booster fields.</summary>
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             if (serializer.IsReader)
@@ -84,6 +89,7 @@ namespace DocumentationCodeSamples
             }
         }
 
+        /// <summary>Returns true if both boosters have the same values.</summary>
         public bool Equals(WeaponBooster other)
         {
             return PowerAmplifier == other.PowerAmplifier && Duration == other.Duration;
@@ -102,9 +108,13 @@ namespace DocumentationCodeSamples
     /// </summary>
     public struct AreaWeaponBooster : INetworkSerializable, System.IEquatable<AreaWeaponBooster>
     {
+        /// <summary>The booster applied inside the area.</summary>
         public WeaponBooster ApplyWeaponBooster; // the nested complex type
+        /// <summary>Radius of the area of effect.</summary>
         public float Radius;
+        /// <summary>World position of the area's center.</summary>
         public Vector3 Location;
+        /// <summary>Reads or writes the area booster fields.</summary>
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             if (serializer.IsReader)
@@ -127,6 +137,7 @@ namespace DocumentationCodeSamples
             }
         }
 
+        /// <summary>Returns true if both area boosters have the same values.</summary>
         public bool Equals(AreaWeaponBooster other)
         {
             return ApplyWeaponBooster.Equals(other.ApplyWeaponBooster) && Radius == other.Radius && Location == other.Location;
