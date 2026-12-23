@@ -704,7 +704,7 @@ namespace Unity.Netcode
         /// <returns>
         /// A <see cref="NativeArray{T}.ReadOnly"/> copy of the elements in this list.
         /// </returns>
-        [Obsolete("AsNativeArray now returns a copy of the list. Use NetworkVariable<NativeList<T>> and Value.AsReadOnly() instead, which requires the UNITY_NETCODE_NATIVE_COLLECTION_SUPPORT define.")]
+        [Obsolete("AsNativeArray now returns a copy of the list. Use NetworkVariable<NativeList<T>> and Value.AsReadOnly() instead, which requires the UNITY_NETCODE_NATIVE_COLLECTION_SUPPORT define.", false)]
         public NativeArray<T>.ReadOnly AsNativeArray()
         {
             return new NativeArray<T>(m_List.ToArray(), Allocator.Temp).AsReadOnly();

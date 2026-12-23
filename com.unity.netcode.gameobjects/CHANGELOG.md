@@ -13,7 +13,6 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Changed
 
-- `NetworkList<T>` now stores its elements in managed memory instead of native containers.
 
 ### Deprecated
 
@@ -24,7 +23,7 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Fixed
 
-- Fixed false-positive native memory leak reports on CoreCLR when exiting Play mode, caused by `NetworkList<T>` instances that Unity creates on asset load.
+- Fixed false-positive native memory leak reports on CoreCLR when exiting Play mode, caused by native memory allocated by the `NetworkList<T>` instances that Unity creates on asset load.
 
 ### Security
 
