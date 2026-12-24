@@ -1379,7 +1379,7 @@ namespace Unity.Netcode.RuntimeTests
                 typeof(ByteEnum), typeof(SByteEnum), typeof(ShortEnum), typeof(UShortEnum), typeof(IntEnum),
                 typeof(UIntEnum), typeof(LongEnum), typeof(ULongEnum), typeof(Vector2), typeof(Vector3),
                 typeof(Vector2Int), typeof(Vector3Int), typeof(Vector4), typeof(Quaternion), typeof(Pose), typeof(Color),
-                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
+                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(EntityId), typeof(Hash128), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
             Type testType)
         {
             if (testType == typeof(byte))
@@ -1528,6 +1528,14 @@ namespace Unity.Netcode.RuntimeTests
                     new Ray2D(new Vector2(0, 1), new Vector2(2, 3)),
                     new Ray2D(new Vector2(4, 5), new Vector2(6, 7)));
             }
+            else if (testType == typeof(EntityId))
+            {
+                TestValueType(EntityId.FromULong(5), EntityId.FromULong(ulong.MaxValue - 5));
+            }
+            else if (testType == typeof(Hash128))
+            {
+                TestValueType(new Hash128(5, 10), new Hash128(ulong.MaxValue - 5, 0x0123456789ABCDEF));
+            }
             else if (testType == typeof(NetworkVariableTestStruct))
             {
                 TestValueType(NetworkVariableTestStruct.GetTestStruct(), NetworkVariableTestStruct.GetTestStruct());
@@ -1546,7 +1554,7 @@ namespace Unity.Netcode.RuntimeTests
                 typeof(ByteEnum), typeof(SByteEnum), typeof(ShortEnum), typeof(UShortEnum), typeof(IntEnum),
                 typeof(UIntEnum), typeof(LongEnum), typeof(ULongEnum), typeof(Vector2), typeof(Vector3),
                 typeof(Vector2Int), typeof(Vector3Int), typeof(Vector4), typeof(Quaternion), typeof(Pose), typeof(Color),
-                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
+                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(EntityId), typeof(Hash128), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
             Type testType)
         {
             if (testType == typeof(byte))
@@ -1753,6 +1761,18 @@ namespace Unity.Netcode.RuntimeTests
                         new Ray2D(new Vector2(24, 25), new Vector2(27, 28)),
                     }, Allocator.Temp));
             }
+            else if (testType == typeof(EntityId))
+            {
+                TestValueTypeNativeArray(
+                    new NativeArray<EntityId>(new EntityId[] { EntityId.FromULong(5), EntityId.FromULong(10) }, Allocator.Temp),
+                    new NativeArray<EntityId>(new EntityId[] { EntityId.FromULong(15), EntityId.FromULong(ulong.MaxValue - 5), EntityId.FromULong(0x0123456789ABCDEF) }, Allocator.Temp));
+            }
+            else if (testType == typeof(Hash128))
+            {
+                TestValueTypeNativeArray(
+                    new NativeArray<Hash128>(new Hash128[] { new Hash128(5, 10), new Hash128(15, 20) }, Allocator.Temp),
+                    new NativeArray<Hash128>(new Hash128[] { new Hash128(25, 30), new Hash128(ulong.MaxValue - 5, 0x0123456789ABCDEF), new Hash128(35, 40) }, Allocator.Temp));
+            }
             else if (testType == typeof(NetworkVariableTestStruct))
             {
                 TestValueTypeNativeArray(
@@ -1899,7 +1919,7 @@ namespace Unity.Netcode.RuntimeTests
                 typeof(long), typeof(ulong), typeof(bool), typeof(char), typeof(float), typeof(double),
                 typeof(Vector2), typeof(Vector3), typeof(Vector2Int), typeof(Vector3Int), typeof(Vector4),
                 typeof(Quaternion), typeof(Pose), typeof(Color), typeof(Color32), typeof(Ray), typeof(Ray2D),
-                typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
+                typeof(EntityId), typeof(Hash128), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
             Type testType)
         {
             if (testType == typeof(byte))
@@ -2065,6 +2085,18 @@ namespace Unity.Netcode.RuntimeTests
                         new Vector2((float)rand.NextDouble(), (float)rand.NextDouble())
                     )
                 );
+                TestValueTypeNativeArray(original, changed);
+                TestValueTypeNativeArray(original2, changed2);
+            }
+            else if (testType == typeof(EntityId))
+            {
+                (var original, var original2, var changed, var changed2) = GetArarys(RandGenBytes<EntityId>);
+                TestValueTypeNativeArray(original, changed);
+                TestValueTypeNativeArray(original2, changed2);
+            }
+            else if (testType == typeof(Hash128))
+            {
+                (var original, var original2, var changed, var changed2) = GetArarys(RandGenBytes<Hash128>);
                 TestValueTypeNativeArray(original, changed);
                 TestValueTypeNativeArray(original2, changed2);
             }
@@ -2365,7 +2397,7 @@ namespace Unity.Netcode.RuntimeTests
                 typeof(long), typeof(ulong), typeof(bool), typeof(char), typeof(float), typeof(double),
                 typeof(Vector2), typeof(Vector3), typeof(Vector2Int), typeof(Vector3Int), typeof(Vector4),
                 typeof(Quaternion), typeof(Pose), typeof(Color), typeof(Color32), typeof(Ray), typeof(Ray2D),
-                typeof(NetworkVariableTestClass), typeof(FixedString32Bytes))]
+                typeof(EntityId), typeof(Hash128), typeof(NetworkVariableTestClass), typeof(FixedString32Bytes))]
             Type testType)
         {
             if (testType == typeof(byte))
@@ -2531,6 +2563,18 @@ namespace Unity.Netcode.RuntimeTests
                         new Vector2((float)rand.NextDouble(), (float)rand.NextDouble())
                     )
                 );
+                TestList(original, changed);
+                TestList(original2, changed2);
+            }
+            else if (testType == typeof(EntityId))
+            {
+                (var original, var original2, var changed, var changed2) = GetLists(RandGenBytes<EntityId>);
+                TestList(original, changed);
+                TestList(original2, changed2);
+            }
+            else if (testType == typeof(Hash128))
+            {
+                (var original, var original2, var changed, var changed2) = GetLists(RandGenBytes<Hash128>);
                 TestList(original, changed);
                 TestList(original2, changed2);
             }
@@ -3346,7 +3390,7 @@ namespace Unity.Netcode.RuntimeTests
                 typeof(ByteEnum), typeof(SByteEnum), typeof(ShortEnum), typeof(UShortEnum), typeof(IntEnum),
                 typeof(UIntEnum), typeof(LongEnum), typeof(ULongEnum), typeof(Vector2), typeof(Vector3),
                 typeof(Vector2Int), typeof(Vector3Int), typeof(Vector4), typeof(Quaternion), typeof(Pose), typeof(Color),
-                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
+                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(EntityId), typeof(Hash128), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
             Type testType)
         {
             if (testType == typeof(byte))
@@ -3552,6 +3596,18 @@ namespace Unity.Netcode.RuntimeTests
                         new Ray2D(new Vector2(18, 19), new Vector2(21, 22)),
                         new Ray2D(new Vector2(24, 25), new Vector2(27, 28)),
                     });
+            }
+            else if (testType == typeof(EntityId))
+            {
+                TestValueTypeNativeList(
+                    new NativeList<EntityId>(Allocator.Temp) { EntityId.FromULong(5), EntityId.FromULong(10) },
+                    new NativeList<EntityId>(Allocator.Temp) { EntityId.FromULong(15), EntityId.FromULong(ulong.MaxValue - 5), EntityId.FromULong(0x0123456789ABCDEF) });
+            }
+            else if (testType == typeof(Hash128))
+            {
+                TestValueTypeNativeList(
+                    new NativeList<Hash128>(Allocator.Temp) { new Hash128(5, 10), new Hash128(15, 20) },
+                    new NativeList<Hash128>(Allocator.Temp) { new Hash128(25, 30), new Hash128(ulong.MaxValue - 5, 0x0123456789ABCDEF), new Hash128(35, 40) });
             }
             else if (testType == typeof(NetworkVariableTestStruct))
             {
@@ -3868,7 +3924,7 @@ namespace Unity.Netcode.RuntimeTests
                 typeof(long), typeof(ulong), typeof(bool), typeof(char), typeof(float), typeof(double),
                 typeof(Vector2), typeof(Vector3), typeof(Vector2Int), typeof(Vector3Int), typeof(Vector4),
                 typeof(Quaternion), typeof(Pose),typeof(Color), typeof(Color32), typeof(Ray), typeof(Ray2D),
-                typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
+                typeof(EntityId), typeof(Hash128), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
             Type testType)
         {
             if (testType == typeof(byte))
@@ -4034,6 +4090,18 @@ namespace Unity.Netcode.RuntimeTests
                         new Vector2((float)rand.NextDouble(), (float)rand.NextDouble())
                     )
                 );
+                TestValueTypeNativeList(original, changed);
+                TestValueTypeNativeList(original2, changed2);
+            }
+            else if (testType == typeof(EntityId))
+            {
+                (var original, var original2, var changed, var changed2) = GetNativeLists(RandGenBytes<EntityId>);
+                TestValueTypeNativeList(original, changed);
+                TestValueTypeNativeList(original2, changed2);
+            }
+            else if (testType == typeof(Hash128))
+            {
+                (var original, var original2, var changed, var changed2) = GetNativeLists(RandGenBytes<Hash128>);
                 TestValueTypeNativeList(original, changed);
                 TestValueTypeNativeList(original2, changed2);
             }

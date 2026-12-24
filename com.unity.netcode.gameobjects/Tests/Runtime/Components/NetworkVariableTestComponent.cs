@@ -192,6 +192,8 @@ namespace Unity.Netcode.RuntimeTests
         private NetworkVariable<sbyte> m_NetworkVariableSByte = new NetworkVariable<sbyte>();
         private NetworkVariable<Quaternion> m_NetworkVariableQuaternion = new NetworkVariable<Quaternion>();
         private NetworkVariable<Pose> m_NetworkVariablePose = new NetworkVariable<Pose>();
+        private NetworkVariable<EntityId> m_NetworkVariableEntityId = new NetworkVariable<EntityId>();
+        private NetworkVariable<Hash128> m_NetworkVariableHash128 = new NetworkVariable<Hash128>();
         private NetworkVariable<short> m_NetworkVariableShort = new NetworkVariable<short>();
         private NetworkVariable<Vector4> m_NetworkVariableVector4 = new NetworkVariable<Vector4>();
         private NetworkVariable<Vector3> m_NetworkVariableVector3 = new NetworkVariable<Vector3>();
@@ -219,6 +221,8 @@ namespace Unity.Netcode.RuntimeTests
         public NetworkVariableHelper<sbyte> Sbyte_Var;
         public NetworkVariableHelper<Quaternion> Quaternion_Var;
         public NetworkVariableHelper<Pose> Pose_Var;
+        public NetworkVariableHelper<EntityId> EntityId_Var;
+        public NetworkVariableHelper<Hash128> Hash128_Var;
         public NetworkVariableHelper<short> Short_Var;
         public NetworkVariableHelper<Vector4> Vector4_Var;
         public NetworkVariableHelper<Vector3> Vector3_Var;
@@ -256,6 +260,8 @@ namespace Unity.Netcode.RuntimeTests
             m_NetworkVariableSByte = new NetworkVariable<sbyte>();
             m_NetworkVariableQuaternion = new NetworkVariable<Quaternion>();
             m_NetworkVariablePose = new NetworkVariable<Pose>();
+            m_NetworkVariableEntityId = new NetworkVariable<EntityId>();
+            m_NetworkVariableHash128 = new NetworkVariable<Hash128>();
             m_NetworkVariableShort = new NetworkVariable<short>();
             m_NetworkVariableVector4 = new NetworkVariable<Vector4>();
             m_NetworkVariableVector3 = new NetworkVariable<Vector3>();
@@ -284,6 +290,8 @@ namespace Unity.Netcode.RuntimeTests
             m_NetworkVariableSByte = new NetworkVariable<sbyte>(0);
             m_NetworkVariableQuaternion = new NetworkVariable<Quaternion>(Quaternion.identity);
             m_NetworkVariablePose = new NetworkVariable<Pose>(new Pose(new Vector3(1, 1, 1), Quaternion.identity));
+            m_NetworkVariableEntityId = new NetworkVariable<EntityId>(EntityId.FromULong(1));
+            m_NetworkVariableHash128 = new NetworkVariable<Hash128>(new Hash128(1, 1));
             m_NetworkVariableShort = new NetworkVariable<short>(256);
             m_NetworkVariableVector4 = new NetworkVariable<Vector4>(new Vector4(1, 1, 1, 1));
             m_NetworkVariableVector3 = new NetworkVariable<Vector3>(new Vector3(1, 1, 1));
@@ -317,6 +325,8 @@ namespace Unity.Netcode.RuntimeTests
             Sbyte_Var = new NetworkVariableHelper<sbyte>(m_NetworkVariableSByte);
             Quaternion_Var = new NetworkVariableHelper<Quaternion>(m_NetworkVariableQuaternion);
             Pose_Var = new NetworkVariableHelper<Pose>(m_NetworkVariablePose);
+            EntityId_Var = new NetworkVariableHelper<EntityId>(m_NetworkVariableEntityId);
+            Hash128_Var = new NetworkVariableHelper<Hash128>(m_NetworkVariableHash128);
             Short_Var = new NetworkVariableHelper<short>(m_NetworkVariableShort);
             Vector4_Var = new NetworkVariableHelper<Vector4>(m_NetworkVariableVector4);
             Vector3_Var = new NetworkVariableHelper<Vector3>(m_NetworkVariableVector3);
@@ -383,6 +393,8 @@ namespace Unity.Netcode.RuntimeTests
             Assert.AreEqual(100, m_NetworkVariablePose.Value.rotation.x);
             Assert.AreEqual(100, m_NetworkVariablePose.Value.rotation.y);
             Assert.AreEqual(100, m_NetworkVariablePose.Value.rotation.z);
+            Assert.AreEqual(EntityId.FromULong(ulong.MaxValue), m_NetworkVariableEntityId.Value);
+            Assert.AreEqual(new Hash128(ulong.MaxValue, 100), m_NetworkVariableHash128.Value);
             Assert.AreEqual(short.MaxValue, m_NetworkVariableShort.Value);
             Assert.AreEqual(1000, m_NetworkVariableVector4.Value.w);
             Assert.AreEqual(1000, m_NetworkVariableVector4.Value.x);
@@ -437,6 +449,8 @@ namespace Unity.Netcode.RuntimeTests
                 m_NetworkVariableSByte.Value = -127;
                 m_NetworkVariableQuaternion.Value = new Quaternion(100, 100, 100, 100);
                 m_NetworkVariablePose.Value = new Pose(new Vector3(100, 100, 100), new Quaternion(100, 100, 100, 100));
+                m_NetworkVariableEntityId.Value = EntityId.FromULong(ulong.MaxValue);
+                m_NetworkVariableHash128.Value = new Hash128(ulong.MaxValue, 100);
                 m_NetworkVariableShort.Value = short.MaxValue;
                 m_NetworkVariableVector4.Value = new Vector4(1000, 1000, 1000, 1000);
                 m_NetworkVariableVector3.Value = new Vector3(1000, 1000, 1000);
