@@ -75,7 +75,7 @@ namespace Unity.Netcode.Components
             /// <remarks>
             /// You can assign an entire <see cref="GameObject"/> to this property which will add all components attached to the <see cref="GameObject"/> and its children.
             /// </remarks>
-            [Tooltip("The component that will have its enabled status synchonized. You can drop a GameObject onto this field and all valid components will be added to the list.")]
+            [Tooltip("The component that will have its enabled status synchronized. You can drop a GameObject onto this field and all valid components will be added to the list.")]
             public Object Component;
             internal PropertyInfo PropertyInfo;
 
