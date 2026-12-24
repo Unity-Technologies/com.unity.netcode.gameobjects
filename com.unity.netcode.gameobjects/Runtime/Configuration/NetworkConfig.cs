@@ -49,7 +49,7 @@ namespace Unity.Netcode
         /// <summary>
         /// The tickrate of network ticks. This value controls how often netcode runs user code and sends out data.
         /// </summary>
-        [Tooltip("The tickrate. This value controls how often netcode runs user code and sends out data. The value is in 'ticks per seconds' which means a value of 50 will result in 50 ticks being executed per second or a fixed delta time of 0.02.")]
+        [Tooltip("The tickrate. This value controls how often netcode runs user code and sends out data. The value is in 'ticks per second' which means a value of 50 will result in 50 ticks being executed per second or a fixed delta time of 0.02.")]
         public uint TickRate = 30;
 
 #if UNIFIED_NETCODE
@@ -111,15 +111,15 @@ namespace Unity.Netcode
         /// <summary>
         /// Whether or not to ensure that NetworkVariables can be read even if a client accidentally writes where its not allowed to. This costs some CPU and bandwidth.
         /// </summary>
-        [Tooltip("Ensures that NetworkVariables can be read even if a client accidental writes where its not allowed to. This will cost some CPU time and bandwidth")]
+        [Tooltip("Ensures that NetworkVariables can be read even if a client accidentally writes where it's not allowed to. This will cost some CPU time and bandwidth")]
         public bool EnsureNetworkVariableLengthSafety = false;
 
         /// <summary>
         /// Enables scene management. This will allow network scene switches and automatic scene difference corrections upon connect.
-        /// SoftSynced scene objects wont work with this disabled. That means that disabling SceneManagement also enables PrefabSync.
+        /// SoftSynced scene objects won't work with this disabled. That means that disabling SceneManagement also enables PrefabSync.
         /// </summary>
         [Tooltip("Enables scene management. This will allow network scene switches and automatic scene difference corrections upon connect.\n" +
-                 "SoftSynced scene objects wont work with this disabled. That means that disabling SceneManagement also enables PrefabSync.")]
+                 "SoftSynced scene objects won't work with this disabled. That means that disabling SceneManagement also enables PrefabSync.")]
         public bool EnableSceneManagement = true;
 
         /// <summary>
@@ -138,7 +138,7 @@ namespace Unity.Netcode
         /// <summary>
         /// The amount of seconds a NetworkId has to be unused in order for it to be reused.
         /// </summary>
-        [Tooltip("The amount of seconds a NetworkId has to unused in order for it to be reused")]
+        [Tooltip("The amount of seconds a NetworkId has to be unused in order for it to be reused")]
         public float NetworkIdRecycleDelay = 120f;
 
         /// <summary>
