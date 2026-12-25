@@ -181,7 +181,7 @@ namespace Unity.Netcode
         /// This allows for a recyled NetworkObject (in-scene or pooled)
         /// to be properly initialized upon the next use/spawn.
         /// </summary>
-        internal void Deinitialize()
+        internal virtual void Deinitialize()
         {
             // When despawned, reset the HasBeenInitialized so if the associated NetworkObject instance
             // is recylced (i.e. in-scene placed or pooled) it will re-initialize the LastUpdateSent time.

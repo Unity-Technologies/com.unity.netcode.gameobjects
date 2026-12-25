@@ -14,12 +14,14 @@ namespace Unity.Netcode
     [Serializable]
     public class NetworkList<T> : NetworkVariableBase where T : unmanaged, IEquatable<T>
     {
-        private NativeList<T> m_List = new NativeList<T>(64, Allocator.Persistent);
-        private NativeList<NetworkListEvent<T>> m_DirtyEvents = new NativeList<NetworkListEvent<T>>(64, Allocator.Persistent);
+        private List<T> m_List = new List<T>();
+        private List<NetworkListEvent<T>> m_DirtyEvents = new List<NetworkListEvent<T>>();
 
         // The list as it was before the first local change that is still pending in m_DirtyEvents
-        private NativeList<T> m_LastSentList = new NativeList<T>(64, Allocator.Persistent);
+        private List<T> m_LastSentList = new List<T>();
         private bool m_HasLastSentList;
+
+        private NativeList<T> m_NativeArrayCache;
 
         /// <summary>
         /// Delegate type for list changed event
@@ -56,19 +58,11 @@ namespace Unity.Netcode
             }
         }
 
-        /// <summary>
-        /// Finalizer that ensures proper cleanup of network list resources
-        /// </summary>
-        ~NetworkList()
-        {
-            Dispose();
-        }
-
         /// <inheritdoc cref="NetworkVariable{T}.ResetDirty"/>
         public override void ResetDirty()
         {
             base.ResetDirty();
-            if (m_DirtyEvents.Length > 0)
+            if (m_DirtyEvents.Count > 0)
             {
                 m_DirtyEvents.Clear();
             }
@@ -79,7 +73,7 @@ namespace Unity.Netcode
         public override bool IsDirty()
         {
             // we call the base class to allow the SetDirty() mechanism to work
-            return base.IsDirty() || m_DirtyEvents.Length > 0;
+            return base.IsDirty() || m_DirtyEvents.Count > 0;
         }
 
         internal void MarkNetworkObjectDirty()
@@ -100,10 +94,10 @@ namespace Unity.Netcode
                 return;
             }
 
-            writer.WriteValueSafe((ushort)m_DirtyEvents.Length);
-            for (int i = 0; i < m_DirtyEvents.Length; i++)
+            writer.WriteValueSafe((ushort)m_DirtyEvents.Count);
+            for (int i = 0; i < m_DirtyEvents.Count; i++)
             {
-                var element = m_DirtyEvents.ElementAt(i);
+                var element = m_DirtyEvents[i];
                 writer.WriteValueSafe(element.Type);
                 switch (element.Type)
                 {
@@ -162,7 +156,7 @@ namespace Unity.Netcode
         {
             // The pending events are sent to the synchronizing client with the next delta, so it must
             // receive the list they apply to. Otherwise it would apply them twice.
-            if (m_HasLastSentList && m_DirtyEvents.Length > 0)
+            if (m_HasLastSentList && m_DirtyEvents.Count > 0)
             {
                 WriteList(writer, m_LastSentList);
             }
@@ -172,12 +166,13 @@ namespace Unity.Netcode
             }
         }
 
-        private static void WriteList(FastBufferWriter writer, NativeList<T> list)
+        private static void WriteList(FastBufferWriter writer, List<T> list)
         {
-            writer.WriteValueSafe((ushort)list.Length);
-            for (int i = 0; i < list.Length; i++)
+            writer.WriteValueSafe((ushort)list.Count);
+            for (int i = 0; i < list.Count; i++)
             {
-                NetworkVariableSerialization<T>.Serializer.Write(writer, ref list.ElementAt(i));
+                var value = list[i];
+                NetworkVariableSerialization<T>.Serializer.Write(writer, ref value);
             }
         }
 
@@ -187,9 +182,10 @@ namespace Unity.Netcode
         /// </summary>
         private void CaptureLastSentList()
         {
-            if (m_DirtyEvents.Length == 0)
+            if (m_DirtyEvents.Count == 0)
             {
-                m_LastSentList.CopyFrom(m_List);
+                m_LastSentList.Clear();
+                m_LastSentList.AddRange(m_List);
                 m_HasLastSentList = true;
             }
         }
@@ -231,7 +227,7 @@ namespace Unity.Netcode
                                 OnListChanged(new NetworkListEvent<T>
                                 {
                                     Type = eventType,
-                                    Index = m_List.Length - 1,
+                                    Index = m_List.Count - 1,
                                     Value = value
                                 });
                             }
@@ -241,7 +237,7 @@ namespace Unity.Netcode
                                 m_DirtyEvents.Add(new NetworkListEvent<T>()
                                 {
                                     Type = eventType,
-                                    Index = m_List.Length - 1,
+                                    Index = m_List.Count - 1,
                                     Value = value
                                 });
                                 // Preserve the legacy way of handling this
@@ -257,10 +253,9 @@ namespace Unity.Netcode
                             ByteUnpacker.ReadValueBitPacked(reader, out int index);
                             var value = ReadValue(reader);
 
-                            if (index < m_List.Length)
+                            if (index < m_List.Count)
                             {
-                                m_List.InsertRangeWithBeginEnd(index, index + 1);
-                                m_List[index] = value;
+                                m_List.Insert(index, value);
                             }
                             else
                             {
@@ -296,7 +291,7 @@ namespace Unity.Netcode
                     case NetworkListEvent<T>.EventType.Remove:
                         {
                             var value = ReadValue(reader);
-                            int index = m_List.IndexOf(value);
+                            int index = IndexOf(value);
                             if (index == -1)
                             {
                                 break;
@@ -366,7 +361,7 @@ namespace Unity.Netcode
                         {
                             ByteUnpacker.ReadValueBitPacked(reader, out int index);
                             var value = ReadValue(reader);
-                            if (index >= m_List.Length)
+                            if (index >= m_List.Count)
                             {
                                 throw new Exception("Shouldn't be here, index is higher than list length");
                             }
@@ -484,7 +479,7 @@ namespace Unity.Netcode
             {
                 Type = NetworkListEvent<T>.EventType.Add,
                 Value = item,
-                Index = m_List.Length - 1
+                Index = m_List.Count - 1
             };
 
             HandleAddListEvent(listEvent);
@@ -523,7 +518,7 @@ namespace Unity.Netcode
         /// <returns><see langword="true" /> if the <see cref="item"/> is found in the <see cref="NetworkList{T}"/>; otherwise, <see langword="false" />.</returns>
         public bool Contains(T item)
         {
-            int index = m_List.IndexOf(item);
+            int index = IndexOf(item);
             return index != -1;
         }
 
@@ -544,7 +539,7 @@ namespace Unity.Netcode
                 return false;
             }
 
-            int index = m_List.IndexOf(item);
+            int index = IndexOf(item);
             if (index == -1)
             {
                 return false;
@@ -565,7 +560,7 @@ namespace Unity.Netcode
         /// <summary>
         /// Gets the number of elements contained in the <see cref="NetworkList{T}"/>.
         /// </summary>
-        public int Count => m_List.Length;
+        public int Count => m_List.Count;
 
         /// <summary>
         /// Determines the index of a specific <see cref="item"/> in the <see cref="NetworkList{T}"/>.
@@ -595,10 +590,9 @@ namespace Unity.Netcode
             }
 
             CaptureLastSentList();
-            if (index < m_List.Length)
+            if (index < m_List.Count)
             {
-                m_List.InsertRangeWithBeginEnd(index, index + 1);
-                m_List[index] = item;
+                m_List.Insert(index, item);
             }
             else
             {
@@ -703,21 +697,53 @@ namespace Unity.Netcode
         }
 
         /// <summary>
-        /// Gets a **zero‑allocation**, <see cref="NativeArray{T}.ReadOnly"/> view over the current
-        /// elements of this <see cref="NetworkList{T}"/>.
+        /// Gets a <see cref="NativeArray{T}.ReadOnly"/> copy of the current elements of this <see cref="NetworkList{T}"/>.
         /// </summary>
         /// <remarks>
-        /// The returned array stays valid **only until** the list is mutated (add, remove,
-        /// clear, resize) or <see cref="Dispose()"/> is called on the container.  Continuing to use
-        /// the array after it is invalid will result in undefined behaviour;
-        /// callers are responsible for ensuring a safe lifetime.
+        /// The copy is a snapshot of the list at the time of the call.
+        /// It stays allocated until the <see cref="NetworkObject"/> despawns or is destroyed.
+        /// The returned view becomes invalid on the next call, or when the <see cref="NetworkObject"/> despawns or is destroyed.
         /// </remarks>
         /// <returns>
-        /// A <see cref="NativeArray{T}.ReadOnly"/> reference that shares the same backing memory as this list.
+        /// A <see cref="NativeArray{T}.ReadOnly"/> copy of the elements in this list.
         /// </returns>
+        [Obsolete("AsNativeArray copies the list into native memory on every call, because NetworkList<T> now stores its elements in managed memory. Use NetworkVariable<NativeList<T>> and Value.AsReadOnly() instead, which requires the UNITY_NETCODE_NATIVE_COLLECTION_SUPPORT define.", false)]
         public NativeArray<T>.ReadOnly AsNativeArray()
         {
-            return m_List.AsReadOnly();
+            if (!m_NativeArrayCache.IsCreated)
+            {
+                m_NativeArrayCache = new NativeList<T>(m_List.Count, Allocator.Persistent);
+            }
+
+            m_NativeArrayCache.ResizeUninitialized(m_List.Count);
+            m_NativeArrayCache.AsArray().CopyFrom(m_List.ToArray());
+
+            return m_NativeArrayCache.AsReadOnly();
+        }
+
+        private void DisposeNativeArrayCache()
+        {
+            if (m_NativeArrayCache.IsCreated)
+            {
+                m_NativeArrayCache.Dispose();
+            }
+        }
+
+        internal override void Deinitialize()
+        {
+            DisposeNativeArrayCache();
+            base.Deinitialize();
+        }
+
+        /// <summary>
+        /// Overridden <see cref="IDisposable"/> implementation.
+        /// CAUTION: If you derive from this class and override the <see cref="Dispose"/> method,
+        /// you **must** always invoke the base.Dispose() method!
+        /// </summary>
+        public override void Dispose()
+        {
+            DisposeNativeArrayCache();
+            base.Dispose();
         }
 
         private void HandleAddListEvent(NetworkListEvent<T> listEvent)
@@ -740,31 +766,6 @@ namespace Unity.Netcode
         /// </summary>
         [Obsolete("This property is no longer used and will be removed in a future version.", true)]
         public int LastModifiedTick => NetworkTickSystem.NoTick;
-
-        /// <summary>
-        /// Overridden <see cref="IDisposable"/> implementation.
-        /// CAUTION: If you derive from this class and override the <see cref="Dispose"/> method,
-        /// you **must** always invoke the base.Dispose() method!
-        /// </summary>
-        public override void Dispose()
-        {
-            if (m_List.IsCreated)
-            {
-                m_List.Dispose();
-            }
-
-            if (m_DirtyEvents.IsCreated)
-            {
-                m_DirtyEvents.Dispose();
-            }
-
-            if (m_LastSentList.IsCreated)
-            {
-                m_LastSentList.Dispose();
-            }
-
-            base.Dispose();
-        }
     }
 
     /// <summary>
