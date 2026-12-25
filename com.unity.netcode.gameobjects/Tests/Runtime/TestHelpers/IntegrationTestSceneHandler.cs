@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,7 +11,7 @@ namespace Unity.Netcode.TestHelpers.Runtime
     /// This enables clients to load scenes within the same scene hierarchy during integration
     /// testing.
     /// </summary>
-    internal class IntegrationTestSceneHandler : ISceneManagerHandler, IDisposable
+    internal class IntegrationTestSceneHandler : ISceneManagerHandler
     {
         private readonly Scene m_InvalidScene = new();
 
@@ -25,121 +24,17 @@ namespace Unity.Netcode.TestHelpers.Runtime
         public bool IsIntegrationTest() { return true; }
 
         internal NetworkManager NetworkManager;
-        internal string NetworkManagerName;
 
         /// Store of scene information as relevant for <see cref="NetworkManager"/>
         private readonly SceneStore m_LocalSceneStore = new();
 
-        internal static CoroutineRunner CoroutineRunner;
-
-        internal static Queue<QueuedSceneJob> QueuedSceneJobs = new Queue<QueuedSceneJob>();
-        internal List<Coroutine> CoroutinesRunning = new List<Coroutine>();
-        internal static Coroutine SceneJobProcessor;
-        internal static QueuedSceneJob CurrentQueuedSceneJob;
-        protected static WaitForSeconds s_WaitForSeconds;
-
-        public delegate bool CanClientsLoadUnloadDelegateHandler();
-        public static event CanClientsLoadUnloadDelegateHandler CanClientsLoad;
-        public static event CanClientsLoadUnloadDelegateHandler CanClientsUnload;
-
-
         public static bool VerboseDebugMode;
-
-        /// <summary>
-        /// Used for loading scenes on the client-side during
-        /// an integration test
-        /// </summary>
-        internal class QueuedSceneJob
-        {
-            public enum JobTypes
-            {
-                Loading,
-                Unloading,
-                Completed
-            }
-            public JobTypes JobType;
-            public string SceneName;
-            public Scene Scene;
-            public SceneEventProgress SceneEventProgress;
-            public IntegrationTestSceneHandler IntegrationTestSceneHandler;
-        }
-
-        /// <summary>
-        /// Used to control when clients should attempt to fake-load a scene
-        /// Note: Unit/Integration tests that only use <see cref="NetcodeIntegrationTestHelpers"/>
-        /// need to subscribe to the CanClientsLoad and CanClientsUnload events
-        /// in order to control when clients can fake-load.
-        /// Tests that derive from <see cref="NetcodeIntegrationTest"/> already have integrated
-        /// support, and you can override <see cref="NetcodeIntegrationTest.CanClientsLoad"/> and
-        /// <see cref="NetcodeIntegrationTest.CanClientsUnload"/>.
-        /// </summary>
-        protected bool OnCanClientsLoad()
-        {
-            if (CanClientsLoad != null)
-            {
-                return CanClientsLoad.Invoke();
-            }
-            return true;
-        }
-
-        protected bool OnCanClientsUnload()
-        {
-            if (CanClientsUnload != null)
-            {
-                return CanClientsUnload.Invoke();
-            }
-            return true;
-        }
-
 
         internal static void VerboseDebug(string message)
         {
             if (VerboseDebugMode)
             {
                 Debug.Log(message);
-            }
-        }
-
-        /// <summary>
-        /// Processes scene loading jobs
-        /// </summary>
-        /// <param name="queuedSceneJob">job to process</param>
-        internal static IEnumerator ProcessLoadingSceneJob(QueuedSceneJob queuedSceneJob)
-        {
-            var integrationTestSceneHandler = queuedSceneJob.IntegrationTestSceneHandler;
-            while (!integrationTestSceneHandler.OnCanClientsLoad())
-            {
-                yield return s_WaitForSeconds;
-            }
-
-            SceneManager.sceneLoaded += SceneManager_sceneLoaded;
-            // We always load additively for all scenes during integration tests
-            var asyncOperation = SceneManager.LoadSceneAsync(queuedSceneJob.SceneName, LoadSceneMode.Additive);
-            queuedSceneJob.SceneEventProgress.SetAsyncOperation(asyncOperation);
-
-            // Wait for it to finish
-            while (queuedSceneJob.JobType != QueuedSceneJob.JobTypes.Completed)
-            {
-                yield return s_WaitForSeconds;
-            }
-            yield return s_WaitForSeconds;
-        }
-
-        /// <summary>
-        /// Handles scene loading and assists with making sure the right NetworkManagerOwner
-        /// is assigned to newly instantiated NetworkObjects.
-        ///
-        /// Note: Static property usage is OK since jobs are processed one at a time
-        /// </summary>
-        private static void SceneManager_sceneLoaded(Scene scene, LoadSceneMode loadSceneMode)
-        {
-            if (CurrentQueuedSceneJob.JobType != QueuedSceneJob.JobTypes.Completed && CurrentQueuedSceneJob.SceneName == scene.name)
-            {
-                SceneManager.sceneLoaded -= SceneManager_sceneLoaded;
-
-                ProcessInSceneObjects(scene);
-
-                CurrentQueuedSceneJob.JobType = QueuedSceneJob.JobTypes.Completed;
             }
         }
 
@@ -162,150 +57,39 @@ namespace Unity.Netcode.TestHelpers.Runtime
             }
         }
 
-        /// <summary>
-        /// Processes scene unloading jobs
-        /// </summary>
-        /// <param name="queuedSceneJob">job to process</param>
-        internal static IEnumerator ProcessUnloadingSceneJob(QueuedSceneJob queuedSceneJob)
-        {
-            var integrationTestSceneHandler = queuedSceneJob.IntegrationTestSceneHandler;
-            while (!integrationTestSceneHandler.OnCanClientsUnload())
-            {
-                yield return s_WaitForSeconds;
-            }
-
-            SceneManager.sceneUnloaded += SceneManager_sceneUnloaded;
-            if (queuedSceneJob.Scene.IsValid() && queuedSceneJob.Scene.isLoaded && !queuedSceneJob.Scene.name.Contains(NetcodeIntegrationTestHelpers.FirstPartOfTestRunnerSceneName))
-            {
-                var asyncOperation = SceneManager.UnloadSceneAsync(queuedSceneJob.Scene);
-                queuedSceneJob.SceneEventProgress.SetAsyncOperation(asyncOperation);
-            }
-            else
-            {
-                CurrentQueuedSceneJob.JobType = QueuedSceneJob.JobTypes.Completed;
-            }
-
-            // Wait for it to finish
-            while (queuedSceneJob.JobType != QueuedSceneJob.JobTypes.Completed)
-            {
-                yield return s_WaitForSeconds;
-            }
-        }
-
-        /// <summary>
-        /// Handles closing out scene unloading jobs
-        /// </summary>
-        private static void SceneManager_sceneUnloaded(Scene scene)
-        {
-            if (CurrentQueuedSceneJob.JobType != QueuedSceneJob.JobTypes.Completed && CurrentQueuedSceneJob.Scene.name == scene.name)
-            {
-                SceneManager.sceneUnloaded -= SceneManager_sceneUnloaded;
-
-                CurrentQueuedSceneJob.JobType = QueuedSceneJob.JobTypes.Completed;
-            }
-        }
-
-        /// <summary>
-        /// Processes all jobs within the queue.
-        /// When all jobs are finished, the coroutine stops.
-        /// </summary>
-        internal static IEnumerator JobQueueProcessor()
-        {
-            while (QueuedSceneJobs.Count != 0)
-            {
-                CurrentQueuedSceneJob = QueuedSceneJobs.Dequeue();
-                VerboseDebug($"[ITSH-START] {CurrentQueuedSceneJob.IntegrationTestSceneHandler.NetworkManagerName} processing {CurrentQueuedSceneJob.JobType} for scene {CurrentQueuedSceneJob.SceneName}.");
-                if (CurrentQueuedSceneJob.JobType == QueuedSceneJob.JobTypes.Loading)
-                {
-                    yield return ProcessLoadingSceneJob(CurrentQueuedSceneJob);
-                }
-                else if (CurrentQueuedSceneJob.JobType == QueuedSceneJob.JobTypes.Unloading)
-                {
-                    yield return ProcessUnloadingSceneJob(CurrentQueuedSceneJob);
-                }
-                VerboseDebug($"[ITSH-STOP] {CurrentQueuedSceneJob.IntegrationTestSceneHandler.NetworkManagerName} processing {CurrentQueuedSceneJob.JobType} for scene {CurrentQueuedSceneJob.SceneName}.");
-            }
-            SceneJobProcessor = null;
-        }
-
-        /// <summary>
-        /// Adds a job to the job queue, and if  the JobQueueProcessor coroutine
-        /// is not running then it will be started as well.
-        /// </summary>
-        /// <param name="queuedSceneJob">job to add to the queue</param>
-        private void AddJobToQueue(QueuedSceneJob queuedSceneJob)
-        {
-            QueuedSceneJobs.Enqueue(queuedSceneJob);
-            if (SceneJobProcessor == null)
-            {
-                SceneJobProcessor = CoroutineRunner.StartCoroutine(JobQueueProcessor());
-            }
-        }
-
-        private string m_ServerSceneBeingLoaded;
-        /// <summary>
-        /// Server always loads like it normally would
-        /// </summary>
-        public AsyncOperation GenericLoadSceneAsync(string sceneName, LoadSceneMode loadSceneMode, SceneEventProgress sceneEventProgress)
-        {
-            m_ServerSceneBeingLoaded = sceneName;
-            if (NetcodeIntegrationTest.IsRunning)
-            {
-                SceneManager.sceneLoaded += Sever_SceneLoaded;
-            }
-            var operation = SceneManager.LoadSceneAsync(sceneName, loadSceneMode);
-            sceneEventProgress.SetAsyncOperation(operation);
-            return operation;
-        }
-
-        private void Sever_SceneLoaded(Scene scene, LoadSceneMode arg1)
-        {
-            if (m_ServerSceneBeingLoaded == scene.name)
-            {
-                SceneManager.sceneLoaded -= Sever_SceneLoaded;
-                ProcessInSceneObjects(scene);
-            }
-        }
-
-        /// <summary>
-        /// Server always unloads like it normally would
-        /// </summary>
-        public AsyncOperation GenericUnloadSceneAsync(Scene scene, SceneEventProgress sceneEventProgress)
-        {
-            var operation = SceneManager.UnloadSceneAsync(scene);
-            sceneEventProgress.SetAsyncOperation(operation);
-            return operation;
-        }
-
-
         public AsyncOperation LoadSceneAsync(string sceneName, LoadSceneMode loadSceneMode, SceneEventProgress sceneEventProgress)
         {
-            // Server and non NetcodeIntegrationTest tests use the generic load scene method
-            if (!NetcodeIntegrationTest.IsRunning)
+            var asyncOperation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Additive);
+            if (asyncOperation == null)
             {
-                return GenericLoadSceneAsync(sceneName, loadSceneMode, sceneEventProgress);
-            }
-            else // NetcodeIntegrationTest Clients always get added to the jobs queue
-            {
-                AddJobToQueue(new QueuedSceneJob() { IntegrationTestSceneHandler = this, SceneName = sceneName, SceneEventProgress = sceneEventProgress, JobType = QueuedSceneJob.JobTypes.Loading });
+                Debug.LogWarning($"Failed to load scene {sceneName}!");
+                return null;
             }
 
-            return null;
+            // Grab the most recently created scene in the SceneManager.
+            // This will be the scene we just started loading.
+            var scene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+            asyncOperation.completed += (_) =>
+            {
+                ProcessInSceneObjects(scene);
+            };
+
+            sceneEventProgress.SetAsyncOperation(asyncOperation);
+            m_LocalSceneStore.StartTrackingPendingLoad(scene);
+            return asyncOperation;
         }
 
         public AsyncOperation UnloadSceneAsync(Scene scene, SceneEventProgress sceneEventProgress)
         {
-            // Server and non NetcodeIntegrationTest tests use the generic unload scene method
-            if (!NetcodeIntegrationTest.IsRunning)
+            if (!scene.IsValid() || !scene.isLoaded || scene.name.Contains(NetcodeIntegrationTestHelpers.FirstPartOfTestRunnerSceneName))
             {
-                return GenericUnloadSceneAsync(scene, sceneEventProgress);
+                return null;
             }
-            else // NetcodeIntegrationTest Clients always get added to the jobs queue
-            {
-                AddJobToQueue(new QueuedSceneJob() { IntegrationTestSceneHandler = this, Scene = scene, SceneEventProgress = sceneEventProgress, JobType = QueuedSceneJob.JobTypes.Unloading });
-            }
-            // This is OK to return a "nothing" AsyncOperation since we are simulating client loading
-            return null;
+
+            var asyncOperation = SceneManager.UnloadSceneAsync(scene);
+            sceneEventProgress.SetAsyncOperation(asyncOperation);
+
+            return asyncOperation;
         }
 
         /// <summary>
@@ -313,33 +97,15 @@ namespace Unity.Netcode.TestHelpers.Runtime
         /// </summary>
         internal Scene GetAndAddNewlyLoadedSceneByName(string sceneName)
         {
-            for (int i = 0; i < SceneManager.sceneCount; i++)
+            if (m_LocalSceneStore.TryAssignSceneFromPendingLoads(sceneName, out var sceneLoaded))
             {
-                var sceneLoaded = SceneManager.GetSceneAt(i);
-                if (sceneLoaded.name == sceneName)
+                if (NetworkManager.LogLevel == LogLevel.Developer)
                 {
-                    if (m_LocalSceneStore.IsClaimed(sceneLoaded.handle, out var claimingManager))
-                    {
-                        if (NetworkManager.LogLevel == LogLevel.Developer)
-                        {
-                            NetworkLog.LogInfo($"{sceneLoaded.name} with a handle of {sceneLoaded.handle} has already been claimed by {claimingManager.name}.  Skipping over scene.");
-                        }
-
-                        continue;
-                    }
-
-                    if (!NetworkManager.SceneManager.ScenesLoaded.ContainsKey(sceneLoaded.handle))
-                    {
-                        if (NetworkManager.LogLevel == LogLevel.Developer)
-                        {
-                            NetworkLog.LogInfo($"{NetworkManager.name} adding {sceneLoaded.name} with a handle of {sceneLoaded.handle} to its ScenesLoaded.");
-                        }
-
-                        NetworkManager.SceneManager.ScenesLoaded.Add(sceneLoaded.handle, sceneLoaded);
-                        StartTrackingScene(sceneLoaded);
-                        return sceneLoaded;
-                    }
+                    NetworkLog.LogInfo($"{NetworkManager.name} adding {sceneLoaded.name} with a handle of {sceneLoaded.handle} to its ScenesLoaded.");
                 }
+
+                NetworkManager.SceneManager.ScenesLoaded.Add(sceneLoaded.handle, sceneLoaded);
+                return sceneLoaded;
             }
 
             throw new Exception($"Failed to find any loaded scene named {sceneName}!");
@@ -367,7 +133,7 @@ namespace Unity.Netcode.TestHelpers.Runtime
 
         public void StartTrackingScene(Scene scene)
         {
-            m_LocalSceneStore.StartTracking(scene, NetworkManager, true);
+            m_LocalSceneStore.StartTracking(scene, true, NetworkManager);
         }
 
         private bool HasAvailableLoadedScene(string sceneName)
@@ -431,7 +197,7 @@ namespace Unity.Netcode.TestHelpers.Runtime
                     continue;
                 }
 
-                if (m_LocalSceneStore.StartTracking(scene, NetworkManager, false))
+                if (m_LocalSceneStore.StartTracking(scene, false, NetworkManager))
                 {
                     scenesLoaded.TryAdd(scene.handle, scene);
                 }
@@ -684,50 +450,7 @@ namespace Unity.Netcode.TestHelpers.Runtime
         {
             networkManager.SceneManager.OverrideGetAndAddNewlyLoadedSceneByName = GetAndAddNewlyLoadedSceneByName;
             networkManager.SceneManager.ExcludeSceneFromSychronization = ExcludeSceneFromSynchronizationCheck;
-            NetworkManagerName = networkManager.name;
-            if (s_WaitForSeconds == null)
-            {
-                s_WaitForSeconds = new WaitForSeconds(1.0f / networkManager.NetworkConfig.TickRate);
-            }
             NetworkManager = networkManager;
-            if (CoroutineRunner == null)
-            {
-                CoroutineRunner = new GameObject("UnitTestSceneHandlerCoroutine").AddComponent<CoroutineRunner>();
-                // Move the CoroutineRunner into the DDOL in case we unload the scene it was instantiated in.
-                // (which if that gets destroyed then it basically stops all integration test queue processing)
-                Object.DontDestroyOnLoad(CoroutineRunner);
-            }
-        }
-
-        public void Dispose()
-        {
-            m_LocalSceneStore.ClearAllTrackedScenes();
-            if (SceneJobProcessor != null)
-            {
-                CoroutineRunner.StopCoroutine(SceneJobProcessor);
-                SceneJobProcessor = null;
-            }
-
-            foreach (var job in QueuedSceneJobs)
-            {
-                if (job.JobType != QueuedSceneJob.JobTypes.Completed)
-                {
-                    if (job.JobType == QueuedSceneJob.JobTypes.Loading)
-                    {
-                        SceneManager.sceneLoaded -= SceneManager_sceneLoaded;
-                    }
-                    else
-                    {
-                        SceneManager.sceneUnloaded -= SceneManager_sceneUnloaded;
-                    }
-                    job.JobType = QueuedSceneJob.JobTypes.Completed;
-                }
-            }
-            QueuedSceneJobs.Clear();
-            if (CoroutineRunner != null && CoroutineRunner.gameObject != null)
-            {
-                Object.Destroy(CoroutineRunner.gameObject);
-            }
         }
 
         public static void ClearAllClaims()
@@ -739,18 +462,16 @@ namespace Unity.Netcode.TestHelpers.Runtime
         {
             private readonly Dictionary<string, Dictionary<NetworkSceneHandle, SceneEntry>> m_SceneNameToSceneHandles = new();
 
-            // Map of SceneHandle to the NetworkManager that has claimed that scene.
-            // Claiming NetworkManager is tracked for debugging purposes
-            private static readonly Dictionary<NetworkSceneHandle, NetworkManager> k_ClaimedSceneHandles = new();
+            /// Temporary store of in-process scene loads
+            /// Performant as a list as there should rarely be multiple simultaneous scene loads
+            private readonly List<Scene> m_InProcessSceneLoads = new();
+
+            // Static HashSet to track which SceneHandles have already been claimed by other NetworkManager instances
+            private static readonly HashSet<NetworkSceneHandle> k_ClaimedSceneHandles = new();
 
             public bool IsClaimed(NetworkSceneHandle handle)
             {
-                return k_ClaimedSceneHandles.ContainsKey(handle);
-            }
-
-            public bool IsClaimed(NetworkSceneHandle handle, out NetworkManager claimingManager)
-            {
-                return k_ClaimedSceneHandles.TryGetValue(handle, out claimingManager);
+                return k_ClaimedSceneHandles.Contains(handle);
             }
 
             public bool TryGetSceneEntry(Scene scene, out SceneEntry sceneEntry)
@@ -767,11 +488,11 @@ namespace Unity.Netcode.TestHelpers.Runtime
                 return false;
             }
 
-            public bool StartTracking(Scene scene, NetworkManager manager, bool isAssigned)
+            public bool StartTracking(Scene scene, bool isAssigned, NetworkManager manager = null)
             {
-                if (!k_ClaimedSceneHandles.TryAdd(scene.handle, manager))
+                if (!k_ClaimedSceneHandles.Add(scene.handle))
                 {
-                    Debug.LogWarning($"[SceneHandle: {scene.handle}][Client-{manager.LocalClientId}] Attempting to add duplicated tracking! Existing tracked by Client-{k_ClaimedSceneHandles[scene.handle].LocalClientId}");
+                    Debug.LogWarning($"[SceneHandle: {scene.handle}][Client-{manager?.LocalClientId}] Attempting to add duplicated tracking!");
                     return false;
                 }
 
@@ -831,6 +552,30 @@ namespace Unity.Netcode.TestHelpers.Runtime
                 return false;
             }
 
+            public void StartTrackingPendingLoad(Scene scene)
+            {
+                m_InProcessSceneLoads.Add(scene);
+                StartTracking(scene, true);
+            }
+
+            public bool TryAssignSceneFromPendingLoads(string sceneName, out Scene loadedScene)
+            {
+                for (int i = 0; i < m_InProcessSceneLoads.Count; i++)
+                {
+                    loadedScene = m_InProcessSceneLoads[i];
+                    if (loadedScene.name != sceneName || !loadedScene.isLoaded)
+                    {
+                        continue;
+                    }
+
+                    m_InProcessSceneLoads.RemoveAt(i);
+                    return true;
+                }
+
+                loadedScene = default;
+                return false;
+            }
+
             public IEnumerable<Scene> UnassignedClaimedScenes()
             {
                 foreach (var sceneHandle in m_SceneNameToSceneHandles.Values)
@@ -855,6 +600,7 @@ namespace Unity.Netcode.TestHelpers.Runtime
                     }
                 }
                 m_SceneNameToSceneHandles.Clear();
+                m_InProcessSceneLoads.Clear();
             }
 
             public static void ClearAll()
