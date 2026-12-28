@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using Unity.Collections;
 using Unity.Netcode.GameObjects.Editor.Cli;
 using Unity.Netcode.GameObjects.Editor.Configuration;
 using Unity.Netcode.Transports.UTP;
@@ -221,7 +222,7 @@ namespace Unity.Netcode.GameObjects.EditorTests
         {
             var dryRun = NgoCliQueries.CreateNetworkManager("Net", NetworkTopologyTypes.DistributedAuthority, "10.0.0.5", 9000, true);
             Assert.IsFalse(dryRun.Created);
-            CollectionAssert.IsEmpty(NgoCliQueries.FindManagers(), "dry_run changes nothing.");
+            CollectionAssert.IsEmpty(NgoCliQueries.FindManagers(), "dry-run changes nothing.");
             Assert.IsTrue(dryRun.Notes.Exists(n => n.Contains("Distributed authority")));
 
             var result = NgoCliQueries.CreateNetworkManager("Net", NetworkTopologyTypes.DistributedAuthority, "10.0.0.5", 9000, false);
@@ -438,6 +439,109 @@ namespace Unity.Netcode.GameObjects.EditorTests
             Assert.Throws<InvalidOperationException>(() => NgoCliQueries.Audit("config", null, 50, null), "Asking for the NetworkManager checks needs one.");
         }
 
+        /// <summary>
+        /// A NetworkObject added to a scene before its first save has no network id. Saving gives it one (the save
+        /// hook regenerates it and saves again), and audit reports any in-scene object still without one.
+        /// </summary>
+        [Test]
+        public void InSceneNetworkObject_GetsItsIdOnSave_AndAuditReportsMissingIds()
+        {
+            var gameManager = new GameObject("GameManager", typeof(NetworkObject));
+            var networkObject = gameManager.GetComponent<NetworkObject>();
+            Assert.AreEqual(0u, networkObject.GlobalObjectIdHash, "A scene with no path can't give it an id yet.");
+
+            var unsaved = NgoCliQueries.Audit("scenes", null, 50, null);
+            Assert.AreEqual(1, unsaved.SceneObjectsChecked);
+            Assert.AreEqual("SCENE_NOT_SAVED", Only(unsaved.Issues).Code);
+            Assert.IsNull(unsaved.ManagersChecked, "scope scenes skips the NetworkManager checks.");
+
+            var scenePath = $"{k_Folder}/CliIdScene.unity";
+            Assert.IsTrue(EditorSceneManager.SaveScene(gameManager.scene, scenePath));
+            Assert.AreNotEqual(0u, networkObject.GlobalObjectIdHash, "Saving assigns the id.");
+            var assigned = networkObject.GlobalObjectIdHash;
+
+            // The id has to be in the saved file, which is what clones and builds load. Reopening alone doesn't prove
+            // it: OnValidate regenerates the id in memory when the scene loads.
+            StringAssert.Contains($"GlobalObjectIdHash: {assigned}", System.IO.File.ReadAllText(scenePath));
+            EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            var reopened = Only(new List<NetworkObject>(FindObjects.FromSceneByType<NetworkObject>(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), true)));
+            Assert.AreEqual(assigned, reopened.GlobalObjectIdHash);
+            Assert.IsEmpty(NgoCliQueries.Audit("scenes", null, 50, null).Issues);
+
+            // A scene saved before this fix can still hold an object with no id.
+            reopened.GlobalObjectIdHash = 0;
+            var missing = Only(NgoCliQueries.Audit("scenes", null, 50, null).Issues);
+            Assert.AreEqual("IN_SCENE_ID_MISSING", missing.Code);
+            Assert.AreEqual("error", missing.Severity);
+            Assert.AreEqual(scenePath, missing.Asset);
+            StringAssert.Contains("GameManager", missing.Message);
+
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Assert.Throws<ArgumentException>(() => NgoCliQueries.Audit("everything", null, 50, null));
+        }
+
+        /// <summary>
+        /// A prefab instance placed in a scene before its first save carries the prefab asset's id, so every instance
+        /// shares it. Saving gives each its own id, written to the file as an override, and audit reports an
+        /// instance still carrying the prefab's id.
+        /// </summary>
+        [Test]
+        public void InScenePrefabInstances_GetTheirOwnIdsOnSave()
+        {
+            var prefab = CreatePrefab("CliSpawnPoint", typeof(NetworkObject));
+            var prefabId = prefab.GetComponent<NetworkObject>().GlobalObjectIdHash;
+            Assert.AreNotEqual(0u, prefabId);
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            var first = ((GameObject)PrefabUtility.InstantiatePrefab(prefab, scene)).GetComponent<NetworkObject>();
+            var second = ((GameObject)PrefabUtility.InstantiatePrefab(prefab, scene)).GetComponent<NetworkObject>();
+            Assert.AreEqual(prefabId, first.GlobalObjectIdHash, "Before the scene has a path, an instance carries its prefab's id.");
+
+            var unsaved = Only(NgoCliQueries.Audit("scenes", null, 50, null).Issues);
+            Assert.AreEqual("SCENE_NOT_SAVED", unsaved.Code);
+            StringAssert.Contains("2 NetworkObject(s)", unsaved.Message);
+
+            var scenePath = $"{k_Folder}/CliPrefabIdScene.unity";
+            Assert.IsTrue(EditorSceneManager.SaveScene(scene, scenePath));
+            var ids = new[] { first.GlobalObjectIdHash, second.GlobalObjectIdHash };
+            CollectionAssert.DoesNotContain(ids, prefabId, "Saving gives each instance its own id.");
+            Assert.AreNotEqual(ids[0], ids[1]);
+            var text = System.IO.File.ReadAllText(scenePath);
+            foreach (var id in ids)
+            {
+                Assert.IsTrue(Regex.IsMatch(text, $@"propertyPath: GlobalObjectIdHash\s+value: {id}\b"), $"The file overrides the id with {id}.");
+            }
+            // The scene isn't in the build list, so OnValidate doesn't record the source prefab; without it, a session
+            // with scene management off would send the scene id, which clients can't spawn.
+            Assert.AreEqual(prefabId, first.InScenePlacedSourceGlobalObjectIdHash);
+            Assert.AreEqual(prefabId, second.InScenePlacedSourceGlobalObjectIdHash);
+            Assert.IsTrue(Regex.IsMatch(text, $@"propertyPath: InScenePlacedSourceGlobalObjectIdHash\s+value: {prefabId}\b"), "The file records the source prefab's id.");
+            Assert.IsEmpty(NgoCliQueries.Audit("scenes", null, 50, null).Issues);
+
+            // A scene saved before this fix can still hold an instance with its prefab's id.
+            second.GlobalObjectIdHash = prefabId;
+            var missing = Only(NgoCliQueries.Audit("scenes", null, 50, null).Issues);
+            Assert.AreEqual("IN_SCENE_ID_MISSING", missing.Code);
+            StringAssert.Contains("prefab", missing.Message);
+        }
+
+        /// <summary>
+        /// Saving an unsaved scene as a copy writes the copy while the scene in memory keeps no path, so the save hook
+        /// repairs the copy: it's written with an id, and isn't left open.
+        /// </summary>
+        [Test]
+        public void SaveAsCopy_WritesTheCopyWithIds()
+        {
+            var gameManager = new GameObject("GameManager", typeof(NetworkObject));
+            var copyPath = $"{k_Folder}/CliCopyScene.unity";
+            Assert.IsTrue(EditorSceneManager.SaveScene(gameManager.scene, copyPath, true));
+            Assert.IsTrue(string.IsNullOrEmpty(gameManager.scene.path), "The scene in memory stays unsaved.");
+            Assert.AreEqual(1, UnityEngine.SceneManagement.SceneManager.sceneCount, "The copy isn't left open.");
+
+            var saved = Regex.Match(System.IO.File.ReadAllText(copyPath), @"GlobalObjectIdHash: (\d+)");
+            Assert.IsTrue(saved.Success);
+            Assert.AreNotEqual("0", saved.Groups[1].Value, "The copy is written with an id.");
+        }
+
         // --- Config ---
 
         [Test]
@@ -462,7 +566,7 @@ namespace Unity.Netcode.GameObjects.EditorTests
 
             var dryRun = NgoCliQueries.SetConfig("tick_rate", "60", null, true);
             Assert.AreEqual(30u, dryRun.Previous);
-            Assert.AreEqual(30u, manager.NetworkConfig.TickRate, "dry_run changes nothing.");
+            Assert.AreEqual(30u, manager.NetworkConfig.TickRate, "dry-run changes nothing.");
 
             NgoCliQueries.SetConfig("tick_rate", "60", null, false);
             Assert.AreEqual(60u, manager.NetworkConfig.TickRate);
@@ -778,6 +882,238 @@ namespace Unity.Netcode.GameObjects.EditorTests
             StringAssert.Contains("stopped as the server", stoppedServer.Message);
         }
 
+        internal enum CliTestPhase { Waiting, Playing }
+
+        internal struct CliTestScore : INetworkSerializeByMemcpy
+        {
+            public int Points;
+            public FixedString32Bytes Label;
+        }
+
+        internal struct CliTestKey
+        {
+            public int Id;
+        }
+
+        internal class CliStateBehaviour : NetworkBehaviour
+        {
+            public NetworkVariable<int> Counter = new NetworkVariable<int>();
+            public NetworkVariable<Vector3> Spot = new NetworkVariable<Vector3>();
+            public NetworkVariable<CliTestPhase> Phase = new NetworkVariable<CliTestPhase>();
+            public NetworkVariable<FixedString64Bytes> Title = new NetworkVariable<FixedString64Bytes>();
+            public NetworkVariable<CliTestScore> Score = new NetworkVariable<CliTestScore>();
+            public NetworkVariable<int> Secret = new NetworkVariable<int>(readPerm: NetworkVariableReadPermission.Owner);
+            public NetworkVariable<Dictionary<int, int>> Scores = new NetworkVariable<Dictionary<int, int>>(new Dictionary<int, int>());
+            public NetworkVariable<NetworkBehaviourReference> Target = new NetworkVariable<NetworkBehaviourReference>();
+            public NetworkList<int> Hits;
+
+            private void Awake()
+            {
+                // NetworkList allocates native memory, so it's created here rather than in a field initializer.
+                Hits = new NetworkList<int>();
+            }
+        }
+
+        internal class CliChildBehaviour : NetworkBehaviour
+        {
+            public NetworkVariable<bool> Lit = new NetworkVariable<bool>();
+        }
+
+        /// <summary>Data Unity serializes from non-public fields, which FormatValue shows like public ones.</summary>
+        internal struct CliTestStats
+        {
+            public int Visible;
+            [SerializeField]
+            private int m_Hp;
+            [field: SerializeField]
+            public int Level { get; set; }
+            private int m_Hidden;
+
+            public CliTestStats(int visible, int hp, int level, int hidden)
+            {
+                this = default;
+                Visible = visible;
+                m_Hp = hp;
+                Level = level;
+                m_Hidden = hidden;
+            }
+        }
+
+        private static VariableState Variable(BehaviourState state, string name)
+        {
+            foreach (var variable in state.Variables)
+            {
+                if (variable.Name == name)
+                {
+                    return variable;
+                }
+            }
+            Assert.Fail($"{state.Behaviour} has no variable {name}.");
+            return null;
+        }
+
+        [Test]
+        public void FormatValue_TurnsValuesIntoPlainData()
+        {
+            Assert.AreEqual(5, NgoCliQueries.FormatValue(5, 0));
+            Assert.AreEqual("Playing", NgoCliQueries.FormatValue(CliTestPhase.Playing, 0));
+            CollectionAssert.AreEqual(new[] { 1f, 2f, 3f }, (float[])NgoCliQueries.FormatValue(new Vector3(1, 2, 3), 0));
+            Assert.AreEqual("hello", NgoCliQueries.FormatValue(new FixedString32Bytes("hello"), 0));
+            var score = (Dictionary<string, object>)NgoCliQueries.FormatValue(new CliTestScore { Points = 7, Label = "red" }, 0);
+            Assert.AreEqual(7, score["Points"]);
+            Assert.AreEqual("red", score["Label"]);
+            var many = new List<int>();
+            var manyById = new Dictionary<int, int>();
+            for (var i = 0; i < NgoCliQueries.MaxElementsShown + 5; i++)
+            {
+                many.Add(i);
+                manyById[i] = i;
+            }
+            // A nested collection has no count of its own, so a cut one says how much it hides.
+            var capped = (List<object>)NgoCliQueries.FormatValue(many, 0);
+            Assert.AreEqual(NgoCliQueries.MaxElementsShown + 1, capped.Count, "Collections are capped, plus a marker.");
+            Assert.AreEqual(NgoCliQueries.MoreMarker(5), capped[capped.Count - 1]);
+            var cappedMap = (Dictionary<string, object>)NgoCliQueries.FormatValue(manyById, 0);
+            Assert.AreEqual(NgoCliQueries.MaxElementsShown + 1, cappedMap.Count);
+            Assert.IsTrue(cappedMap.ContainsKey(NgoCliQueries.MoreMarker(5)));
+            Assert.AreEqual(NgoCliQueries.MaxElementsShown, ((List<object>)NgoCliQueries.FormatValue(many.GetRange(0, NgoCliQueries.MaxElementsShown), 0)).Count, "A collection that fits has no marker.");
+
+            var stats = (Dictionary<string, object>)NgoCliQueries.FormatValue(new CliTestStats(1, 80, 3, 9), 0);
+            CollectionAssert.AreEquivalent(new[] { "Visible", "m_Hp", "Level" }, stats.Keys, "Serialized private fields count; other private fields don't.");
+            Assert.AreEqual(80, stats["m_Hp"]);
+            Assert.AreEqual(3, stats["Level"]);
+
+            Assert.IsNull(NgoCliQueries.FormatValue(default(NetworkObjectReference), 0), "An empty reference is null.");
+            Assert.IsNull(NgoCliQueries.FormatValue(new NetworkObjectReference((NetworkObject)null), 0));
+            Assert.IsNull(NgoCliQueries.FormatValue(new NetworkBehaviourReference(null), 0));
+            Assert.IsNull(NgoCliQueries.FormatValue(null, 0));
+        }
+
+        [Test]
+        public void FormatTopLevel_ReturnsAStringAsAValueNotACollection()
+        {
+            var state = new VariableState();
+            Assert.AreEqual("Alice", NgoCliQueries.FormatTopLevel("Alice", state, null));
+            Assert.IsNull(state.Count, "A string has no element count.");
+            Assert.IsFalse(state.Truncated);
+
+            var list = new VariableState();
+            CollectionAssert.AreEqual(new object[] { 1, 2 }, (List<object>)NgoCliQueries.FormatTopLevel(new List<int> { 1, 2 }, list, null));
+            Assert.AreEqual(2, list.Count, "Real collections still report their size.");
+        }
+
+        /// <summary>
+        /// Keys that aren't simple values can share the same text (a struct or reference without ToString), so such a
+        /// dictionary becomes a list of {key, value} pairs instead of a map that would drop entries.
+        /// </summary>
+        [Test]
+        public void FormatTopLevel_DictionaryWithComplexKeys_KeepsEveryEntry()
+        {
+            var state = new VariableState();
+            var byStruct = new Dictionary<CliTestKey, int> { { new CliTestKey { Id = 1 }, 10 }, { new CliTestKey { Id = 2 }, 20 } };
+            var pairs = (List<object>)NgoCliQueries.FormatTopLevel(byStruct, state, null);
+            Assert.AreEqual(2, pairs.Count, "Each entry is kept.");
+            Assert.AreEqual(2, state.Count);
+            Assert.IsFalse(state.Truncated);
+            var firstPair = (Dictionary<string, object>)pairs[0];
+            Assert.AreEqual(1, ((Dictionary<string, object>)firstPair["key"])["Id"]);
+            Assert.AreEqual(10, firstPair["value"]);
+
+            var byId = (Dictionary<string, object>)NgoCliQueries.FormatTopLevel(new Dictionary<int, int> { { 1, 3 } }, new VariableState(), null);
+            Assert.AreEqual(3, byId["1"], "Simple keys still make a map.");
+        }
+
+        /// <summary>
+        /// get_object returns each owned behaviour's NetworkVariable values, nested behaviours with their child path,
+        /// and NetworkList contents, so they can be read without script eval.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RunningHost_GetObjectReturnsNetworkVariableValues()
+        {
+            UsePlayModeWithoutReload();
+            var manager = CreateManager(port: GetFreeUdpPort());
+            manager.NetworkConfig.EnableSceneManagement = false;
+
+            yield return new EnterPlayMode();
+
+            NgoCliQueries.Start(NgoCliQueries.SessionMode.Host, null, null, -1);
+            var ready = NgoCliQueries.WaitReadyAsync(null, 0, 10);
+            yield return WaitFor(ready);
+            Assert.IsTrue(ready.Result.Ready, ready.Result.Reason);
+
+            var root = new GameObject("CliStateObject");
+            root.AddComponent<NetworkObject>();
+            var state = root.AddComponent<CliStateBehaviour>();
+            var child = new GameObject("Lamp");
+            child.transform.SetParent(root.transform);
+            var lamp = child.AddComponent<CliChildBehaviour>();
+            var networkObject = root.GetComponent<NetworkObject>();
+            // Built at runtime, so it has no prefab id; the host is the only peer, so any id will do.
+            networkObject.GlobalObjectIdHash = 0x5EED;
+            networkObject.Spawn();
+
+            state.Counter.Value = 3;
+            state.Spot.Value = new Vector3(1, 2, 3);
+            state.Phase.Value = CliTestPhase.Playing;
+            state.Title.Value = "arena";
+            state.Score.Value = new CliTestScore { Points = 7, Label = "red" };
+            state.Secret.Value = 42;
+            state.Scores.Value = new Dictionary<int, int> { { 1, 3 }, { 2, 5 } };
+            state.Hits.Add(4);
+            state.Hits.Add(5);
+            lamp.Lit.Value = true;
+
+            var id = (long)networkObject.NetworkObjectId;
+            var detail = NgoCliQueries.GetObject(id, null);
+            CollectionAssert.AreEqual(new[] { nameof(CliStateBehaviour), nameof(CliChildBehaviour) }, detail.Behaviours);
+            Assert.AreEqual(2, detail.State.Count);
+
+            var rootState = detail.State[0];
+            Assert.IsNull(rootState.Path, "Behaviours on the NetworkObject's own GameObject have no path.");
+            Assert.AreEqual(3, Variable(rootState, "Counter").Value);
+            Assert.AreEqual("NetworkVariable<Int32>", Variable(rootState, "Counter").Type);
+            CollectionAssert.AreEqual(new[] { 1f, 2f, 3f }, (float[])Variable(rootState, "Spot").Value);
+            Assert.AreEqual("Playing", Variable(rootState, "Phase").Value);
+            Assert.AreEqual("arena", Variable(rootState, "Title").Value);
+            Assert.AreEqual(7, ((Dictionary<string, object>)Variable(rootState, "Score").Value)["Points"]);
+            Assert.AreEqual(42, Variable(rootState, "Secret").Value, "The server reads owner-only variables.");
+            var hits = Variable(rootState, "Hits");
+            CollectionAssert.AreEqual(new object[] { 4, 5 }, (List<object>)hits.Value);
+            Assert.AreEqual(2, hits.Count);
+            Assert.IsFalse(hits.Truncated);
+            // A dictionary is a map, with its size like any other collection.
+            var scores = Variable(rootState, "Scores");
+            CollectionAssert.AreEquivalent(new Dictionary<string, object> { ["1"] = 3, ["2"] = 5 }, (Dictionary<string, object>)scores.Value);
+            Assert.AreEqual(2, scores.Count);
+            Assert.IsFalse(scores.Truncated);
+            Assert.IsNull(Variable(rootState, "Target").Value, "An empty reference is null.");
+
+            var childState = detail.State[1];
+            Assert.AreEqual("Lamp", childState.Path);
+            Assert.AreEqual(true, Variable(childState, "Lit").Value);
+
+            state.Target.Value = new NetworkBehaviourReference(lamp);
+            var target = (Dictionary<string, object>)Variable(NgoCliQueries.GetObject(id, null, nameof(CliStateBehaviour)).State[0], "Target").Value;
+            Assert.AreEqual(id, target["networkObjectId"]);
+            Assert.AreEqual((int)lamp.NetworkBehaviourId, target["behaviourId"]);
+            Assert.AreEqual(nameof(CliChildBehaviour), target["behaviour"]);
+            Assert.AreEqual("Lamp", target["name"]);
+
+            var filtered = NgoCliQueries.GetObject(id, null, nameof(CliChildBehaviour));
+            Assert.AreEqual(nameof(CliChildBehaviour), Only(filtered.State).Behaviour);
+            Assert.Throws<ArgumentException>(() => NgoCliQueries.GetObject(id, null, "NoSuchBehaviour"));
+            Assert.IsNull(NgoCliQueries.GetObject(id, null, null, false).State, "variables false gives the short form.");
+            Assert.IsNull(NgoCliQueries.GetObject(id, null, nameof(CliChildBehaviour), false).State, "A filter that matches is fine in the short form.");
+            Assert.Throws<ArgumentException>(() => NgoCliQueries.GetObject(id, null, "NoSuchBehaviour", false), "A filter that matches nothing fails in the short form too.");
+
+            var wire = (Dictionary<string, object>)NgoCliOutput.ToWire(detail);
+            Assert.IsTrue(wire.ContainsKey("state"));
+
+            networkObject.Despawn();
+            NgoCliQueries.Stop(null, false);
+            yield return WaitForCondition(() => !manager.IsListening && !manager.ShutdownInProgress);
+        }
+
         /// <summary>
         /// Runs a host and a second NetworkManager as its client in the same play session, and drives the commands
         /// that act on a remote client: start with a transport override, ownership, kick, reconnect, and a stats
@@ -822,6 +1158,29 @@ namespace Unity.Netcode.GameObjects.EditorTests
             var clients = NgoCliQueries.ListClients("NetworkManager").Clients;
             Assert.AreEqual(2, clients.Count);
             Assert.IsFalse(Only(clients.FindAll(c => c.ClientId == remoteId)).IsLocal);
+
+            // References resolve on the peer being read, not NetworkManager.Singleton: an object the client doesn't
+            // observe has a name on the host, and only its ids on the client.
+            var hidden = new GameObject("CliHiddenFromClient");
+            var hiddenObject = hidden.AddComponent<NetworkObject>();
+            var hiddenBehaviour = hidden.AddComponent<CliChildBehaviour>();
+            hiddenObject.GlobalObjectIdHash = 0x5EED;
+            hiddenObject.SpawnWithObservers = false;
+            hiddenObject.NetworkManagerOwner = host;
+            hiddenObject.Spawn();
+            Assert.IsFalse(client.SpawnManager.SpawnedObjects.ContainsKey(hiddenObject.NetworkObjectId), "The client doesn't observe it.");
+            var objectReference = new NetworkObjectReference(hiddenObject);
+            var behaviourReference = new NetworkBehaviourReference(hiddenBehaviour);
+            Assert.AreEqual("CliHiddenFromClient", ((Dictionary<string, object>)NgoCliQueries.FormatValue(objectReference, 0, host))["name"]);
+            var onClient = (Dictionary<string, object>)NgoCliQueries.FormatValue(objectReference, 0, client);
+            Assert.AreEqual((long)hiddenObject.NetworkObjectId, onClient["networkObjectId"]);
+            Assert.IsFalse(onClient.ContainsKey("name"), "The client can't resolve it.");
+            Assert.AreEqual(nameof(CliChildBehaviour), ((Dictionary<string, object>)NgoCliQueries.FormatValue(behaviourReference, 0, host))["behaviour"]);
+            var behaviourOnClient = (Dictionary<string, object>)NgoCliQueries.FormatValue(behaviourReference, 0, client);
+            Assert.AreEqual((long)hiddenObject.NetworkObjectId, behaviourOnClient["networkObjectId"], "An unresolved reference keeps its ids.");
+            Assert.AreEqual((int)hiddenBehaviour.NetworkBehaviourId, behaviourOnClient["behaviourId"]);
+            Assert.IsFalse(behaviourOnClient.ContainsKey("behaviour"));
+            hiddenObject.Despawn();
 
             var id = NgoCliQueries.Spawn("CliSpawnable", null, -1, false, "NetworkManager").Object.NetworkObjectId;
             var changed = NgoCliQueries.ChangeOwner(id, remoteId, "NetworkManager");

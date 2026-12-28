@@ -1537,7 +1537,7 @@ namespace Unity.Netcode.TestHelpers.Runtime
                 if (authorityManager.NetworkConfig.EnableSceneManagement)
                 {
                     var scenesLoaded = authorityManager.SceneManager.ScenesLoaded;
-                    authorityManager.SceneManager.SceneManagerHandler.PopulateLoadedScenes(ref scenesLoaded, authorityManager);
+                    authorityManager.SceneManager.SceneManagerHandler.PopulateLoadedScenes(ref scenesLoaded);
                 }
 
                 if (LogAllMessages)
@@ -1715,7 +1715,6 @@ namespace Unity.Netcode.TestHelpers.Runtime
         {
             IntegrationTestSceneHandler.CanClientsLoad -= ClientSceneHandler_CanClientsLoad;
             IntegrationTestSceneHandler.CanClientsUnload -= ClientSceneHandler_CanClientsUnload;
-            IntegrationTestSceneHandler.NetworkManagers.Clear();
         }
 
         /// <summary>
@@ -1887,7 +1886,7 @@ namespace Unity.Netcode.TestHelpers.Runtime
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            IntegrationTestSceneHandler.SceneNameToSceneHandles.Clear();
+            IntegrationTestSceneHandler.ClearAllClaims();
             VerboseDebug($"Entering {nameof(TearDown)}");
             if (m_TearDownIsACoroutine)
             {

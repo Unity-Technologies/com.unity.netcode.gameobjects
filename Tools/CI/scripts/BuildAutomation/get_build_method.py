@@ -23,7 +23,6 @@ BUILD_CONFIGS = {
     ("mac", "mono"): {"method": "BuilderScripts.BuildMacMono", "buildTarget": "osx"},
     ("mac", "coreclr"): {"method": "BuilderScripts.BuildMacCoreClr", "buildTarget": "osx"},
     ("android", "il2cpp"): {"method": "BuilderScripts.BuildAndroidIl2cpp", "buildTarget": "android"},
-    ("android", "coreclr"): {"method": "BuilderScripts.BuildAndroidCoreClr", "buildTarget": "android"},
 }
 
 

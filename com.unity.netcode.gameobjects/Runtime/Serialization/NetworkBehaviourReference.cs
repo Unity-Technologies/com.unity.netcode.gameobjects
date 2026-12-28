@@ -13,6 +13,12 @@ namespace Unity.Netcode
         private ushort m_NetworkBehaviourId;
         private const ushort k_NullId = ushort.MaxValue;
 
+        /// <summary>The referenced behaviour's NetworkObject, for tools that report an unresolved reference.</summary>
+        internal NetworkObjectReference ObjectReference => m_NetworkObjectReference;
+
+        /// <summary>The referenced behaviour's id on its NetworkObject, for tools that report an unresolved reference.</summary>
+        internal ushort NetworkBehaviourId => m_NetworkBehaviourId;
+
         /// <summary>
         /// Creates a new instance of the <see cref="NetworkBehaviourReference{T}"/> struct.
         /// </summary>
