@@ -22,6 +22,7 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Fixed
 
+- Issue where a time sync that arrived late could step a client's network time back, so the `NetworkTransform`s it owns sent no state updates until its time caught up again. A late time sync now slows the client's time down instead, and a `NetworkTransform` keeps sending with increasing ticks if the time does step back. (#4262)
 
 ### Security
 
