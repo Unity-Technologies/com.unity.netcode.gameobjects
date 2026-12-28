@@ -449,6 +449,7 @@ namespace Unity.Netcode.RuntimeTests
             {
                 Stage = SpawnSequence.SpawnStage.AfterSpawn,
                 TargetParent = parent1,
+                InvokeOnlyOnClientId = m_AuthorityNetworkManager.LocalClientId,
             };
 
             var changeOwnershipSequence = new ChangeOwnershipSequence()
@@ -494,6 +495,7 @@ namespace Unity.Netcode.RuntimeTests
             {
                 Stage = SpawnSequence.SpawnStage.AfterSpawn,
                 TargetParent = parent1,
+                InvokeOnlyOnClientId = m_AuthorityNetworkManager.LocalClientId,
             };
 
             var changeOwnershipSequence = new ChangeOwnershipSequence()
@@ -539,6 +541,7 @@ namespace Unity.Netcode.RuntimeTests
             {
                 Stage = SpawnSequence.SpawnStage.AfterSpawn,
                 TargetParent = parent1,
+                InvokeOnlyOnClientId = m_AuthorityNetworkManager.LocalClientId,
             };
 
             var teleportSequence = new ReferenceRpcSequence()

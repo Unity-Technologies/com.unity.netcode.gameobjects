@@ -223,7 +223,7 @@ namespace Unity.Netcode
         }
 
         /// <summary>
-        /// Used in scene managment synchronization.
+        /// Used in scene management synchronization.
         /// Verifies if this <see cref="NetworkObject.SerializedObject"/> should defer its spawn until the associated GhostObject is created.
         /// </summary>
         /// <param name="serializedObject">The object to check</param>

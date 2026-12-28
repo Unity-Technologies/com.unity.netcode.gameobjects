@@ -1,5 +1,5 @@
 system: jira
-server: jira.unity3d.com
+server: unitycorp.atlassian.net
 issuetype: Bug
-package: Multiplayer Netcode for GameObjects
-project: NCCBUG
+project: UUM
+package: Unity Netcode

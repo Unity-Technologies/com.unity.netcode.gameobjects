@@ -78,7 +78,13 @@ namespace Unity.Netcode.GameObjects.Editor.CodeGen
 
                 try
                 {
-                    baseTypeRef = baseTypeRef.Resolve().BaseType;
+                    var resolved = baseTypeRef.Resolve();
+                    if (resolved == null)
+                    {
+                        return false;
+                    }
+
+                    baseTypeRef = resolved.BaseType;
                 }
                 catch
                 {
@@ -178,7 +184,7 @@ namespace Unity.Netcode.GameObjects.Editor.CodeGen
 
         public static bool HasInterface(this TypeReference typeReference, string interfaceTypeFullName)
         {
-            if (typeReference.IsArray)
+            if (typeReference == null || typeReference.IsArray)
             {
                 return false;
             }
@@ -186,6 +192,11 @@ namespace Unity.Netcode.GameObjects.Editor.CodeGen
             try
             {
                 var typeDef = typeReference.Resolve();
+                if (typeDef == null || typeDef.IsInterface)
+                {
+                    return false;
+                }
+
                 // Note: this won't catch generics correctly.
                 //
                 //     class Foo<T>: IInterface<T> {}

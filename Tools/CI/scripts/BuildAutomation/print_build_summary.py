@@ -17,6 +17,7 @@ import os
 import platform
 import re
 import subprocess
+import sys
 
 from package_parsing import parse_package_names
 
@@ -35,6 +36,10 @@ BUILD_MACHINE_DISPLAY = {"windows": "Windows"}
 # Length to truncate a full Git revision to, matching the form ProjectVersion.txt records (e.g.
 # "6000.5.0a5 (4928cd185deb)").
 SHORT_REVISION_LENGTH = 12
+
+# The unity-downloader-cli console script isn't reliably on PATH after pip's user-site install, so the CLI is
+# run as a module through the interpreter (its distribution's import package is `unitydownloader`) instead.
+DOWNLOADER_MODULE = "unitydownloader"
 
 
 def run_git(source_dir, *args, check=False):
@@ -85,7 +90,8 @@ def get_editor_version_from_downloader(unity_version):
         # --fast resolves branch-style versions (e.g. "trunk") against cached builds; --wait falls back to a
         # pending build when none is cached, so resolution does not flake. Mirrors the download/validate calls.
         result = subprocess.run(
-            ["unity-downloader-cli", "--fast", "--wait", "-u", unity_version, "-c", "editor", "--skip-download"],
+            [sys.executable, "-m", DOWNLOADER_MODULE, "--fast", "--wait", "-u", unity_version,
+             "-c", "editor", "--skip-download"],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=False,
         )
         combined = result.stderr + result.stdout
