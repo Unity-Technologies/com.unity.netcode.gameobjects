@@ -130,7 +130,7 @@ namespace Unity.Netcode
         /// Move the write position in the stream.
         /// Note that moving forward past the current length will extend the buffer's Length value even if you don't write.
         /// </summary>
-        /// <param name="where">Absolute value to move the position to, truncated to Capacity</param>
+        /// <param name="where">Absolute value to move the position to, clamped to [0, Capacity]</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public unsafe void Seek(int where)
         {
@@ -144,7 +144,7 @@ namespace Unity.Netcode
             // because position increases, and if we seek backward, length remembers
             // the position it was in.
             // Seeking forward will not update the length.
-            where = Math.Min(where, Handle->Capacity);
+            where = Math.Clamp(where, 0, Handle->Capacity);
             if (Handle->Position > Handle->Length && where < Handle->Position)
             {
                 Handle->Length = Handle->Position;
@@ -949,7 +949,7 @@ namespace Unity.Netcode
         private void WriteLength(uint length) => WriteUnmanaged(length);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private void WriteLengthSafe(int length)
+        internal void WriteLengthSafe(int length)
         {
             if (length < 0)
             {

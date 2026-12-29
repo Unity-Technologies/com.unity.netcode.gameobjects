@@ -8,6 +8,20 @@ namespace Unity.Netcode
 {
     internal static partial class CollectionSerializationUtility
     {
+        /// <summary>
+        /// Validates a length read from a delta before it is used to resize or allocate.
+        /// WriteDelta sets a change bit for every appended element, so growth must be backed by change bits
+        /// (and the change bits themselves have already been bounds checked against the buffer).
+        /// </summary>
+        /// <exception cref="OverflowException">If the length is negative, or grows past the received change bits</exception>
+        internal static void ValidateDeltaLength(int length, int previousLength, ResizableBitVector changes)
+        {
+            if (length < 0 || (length > previousLength && !changes.IsSet(length - 1)))
+            {
+                throw new OverflowException($"Invalid delta length {length} (previous length {previousLength})");
+            }
+        }
+
         public static void WriteNativeArrayDelta<T>(FastBufferWriter writer, ref NativeArray<T> value, ref NativeArray<T> previousValue) where T : unmanaged
         {
             // This bit vector serializes the list of which fields have changed using 1 bit per field.
@@ -97,6 +111,7 @@ namespace Unity.Netcode
                 // If the length has changed, we need to resize.
                 // NativeArray is not resizeable, so we have to dispose and allocate a new one.
                 var previousLength = value.Length;
+                ValidateDeltaLength(length, previousLength, changes);
                 if (length != value.Length)
                 {
                     var newArray = new NativeArray<T>(length, Allocator.Persistent);
@@ -223,6 +238,7 @@ namespace Unity.Netcode
             using var toDispose = changes;
             {
                 reader.ReadNetworkSerializableInPlace(ref changes);
+                ValidateDeltaLength(length, value.Count, changes);
 
                 // If the list shrank, we need to resize it down.
                 // List<T> has no method to reserve space for future elements,
@@ -540,6 +556,7 @@ namespace Unity.Netcode
                 reader.ReadNetworkSerializableInPlace(ref changes);
 
                 var previousLength = value.Length;
+                ValidateDeltaLength(length, previousLength, changes);
                 // The one big difference between this and NativeArray/List is that NativeList supports
                 // easy and fast resizing and reserving space.
                 if (length != value.Length)

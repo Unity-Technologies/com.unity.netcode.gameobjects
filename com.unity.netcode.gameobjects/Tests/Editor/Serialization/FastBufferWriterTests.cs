@@ -1276,6 +1276,29 @@ namespace Unity.Netcode.GameObjects.EditorTests
         }
 
         [Test]
+        public void WhenSeekingToNegativePosition_PositionIsClampedToZero()
+        {
+            var writer = new FastBufferWriter(100, Allocator.Temp);
+            using (writer)
+            {
+                writer.WriteByteSafe(1);
+                writer.WriteByteSafe(2);
+                writer.WriteByteSafe(3);
+
+                writer.Seek(-1);
+                Assert.AreEqual(0, writer.Position);
+                Assert.AreEqual(3, writer.Length);
+
+                writer.WriteByteSafe(9);
+                Assert.AreEqual(1, writer.Position);
+                Assert.AreEqual(3, writer.Length);
+
+                var underlyingArray = writer.ToArray();
+                Assert.AreEqual(new byte[] { 9, 2, 3 }, underlyingArray);
+            }
+        }
+
+        [Test]
         public void WhenTruncatingToSpecificPositionAheadOfWritePosition_LengthIsUpdatedAndPositionIsNot()
         {
             var writer = new FastBufferWriter(100, Allocator.Temp);

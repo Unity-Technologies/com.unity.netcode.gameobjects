@@ -563,6 +563,22 @@ namespace Unity.Netcode.GameObjects.EditorTests
         }
 
         [Test]
+        public unsafe void TestBitPackingReadAtEndOfBufferThrows()
+        {
+            // Byte 0 is inside the reader; byte 1 sits just past its end. Its length bits are 0, which the
+            // uint overload used to decode as 0 without throwing or consuming anything.
+            var bytes = new byte[] { 0x09, 0x00 };
+            fixed (byte* ptr = bytes)
+            {
+                using var reader = new FastBufferReader(ptr, Allocator.None, 1);
+                reader.Seek(1);
+                Assert.Throws<OverflowException>(() => ByteUnpacker.ReadValueBitPacked(reader, out ushort _));
+                Assert.Throws<OverflowException>(() => ByteUnpacker.ReadValueBitPacked(reader, out uint _));
+                Assert.Throws<OverflowException>(() => ByteUnpacker.ReadValueBitPacked(reader, out ulong _));
+            }
+        }
+
+        [Test]
         public void TestPackingBasicTypes(
             [Values(typeof(byte), typeof(sbyte), typeof(short), typeof(ushort), typeof(int), typeof(uint),
                 typeof(long), typeof(ulong), typeof(bool), typeof(char), typeof(float), typeof(double),

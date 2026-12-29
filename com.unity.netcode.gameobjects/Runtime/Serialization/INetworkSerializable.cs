@@ -3,6 +3,10 @@ namespace Unity.Netcode
     /// <summary>
     /// Interface for implementing custom serializable types.
     /// </summary>
+    /// <remarks>
+    /// Collections of <see cref="INetworkSerializable"/> are not bounds-checked against the received buffer below a fixed trusted length.
+    /// Avoid types that contain collections of themselves. Each nesting level multiplies the number of elements a malicious message can make the receiver allocate.
+    /// </remarks>
     public interface INetworkSerializable
     {
         /// <summary>

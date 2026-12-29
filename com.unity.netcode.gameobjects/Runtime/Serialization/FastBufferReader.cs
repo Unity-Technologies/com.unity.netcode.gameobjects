@@ -315,11 +315,11 @@ namespace Unity.Netcode
         /// <summary>
         /// Move the read position in the stream
         /// </summary>
-        /// <param name="where">Absolute value to move the position to, truncated to Length</param>
+        /// <param name="where">Absolute value to move the position to, clamped between 0 and Length</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public unsafe void Seek(int where)
         {
-            Handle->Position = Math.Min(Length, where);
+            Handle->Position = Math.Clamp(where, 0, Length);
         }
 
         /// <summary>
@@ -685,6 +685,20 @@ namespace Unity.Netcode
             {
                 throw new OverflowException($"{nameof(INetworkSerializable)} collection length {length} exceeds {k_MaxNetworkSerializableCollectionLength} and the remaining buffer size");
             }
+        }
+
+        /// Reads a length and validates that there is at least that many bytes remaining on the buffer.
+        /// Use this to sanity check a large message without advancing the AllowedReadMark.
+        /// Advancing the AllowedReadMark will mean user serialization loses the bounds checking from TryBeginRead
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void ReadAndValidateSectionLength(out int length)
+        {
+            ReadLengthSafe(out uint temp);
+            if (!HasRemainingCapacity(temp))
+            {
+                throw new OverflowException("Reading past the end of the buffer");
+            }
+            length = (int)temp;
         }
 
         /// <summary>
