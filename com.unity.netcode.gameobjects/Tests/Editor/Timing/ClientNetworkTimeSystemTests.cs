@@ -185,5 +185,65 @@ namespace Unity.Netcode.EditorTests
 
             });
         }
+
+        /// <summary>
+        /// Validates that a sync putting the desired time more than the hard reset threshold behind, as a late
+        /// time sync does, slows time down rather than stepping it back.
+        /// </summary>
+        [Test]
+        public void LateSyncSlowsTimeInsteadOfSteppingBack()
+        {
+            const double deltaTime = 1.0d / 60.0d;
+            double receivedServerTime = 2;
+            var timeSystem = new NetworkTimeSystem(0.05d, 0.05d, 0.2d);
+            timeSystem.Reset(receivedServerTime, 0.1d);
+            timeSystem.Sync(receivedServerTime - 0.5d, 0.1d);
+
+            var expectedStep = deltaTime * (1.0d - timeSystem.AdjustmentRatio);
+            for (int i = 0; i < 60; i++)
+            {
+                var localTime = timeSystem.LocalTime;
+                var serverTime = timeSystem.ServerTime;
+                Assert.IsFalse(timeSystem.Advance(deltaTime), $"A sync behind the current time hard-reset the clock on frame {i}.");
+                Assert.AreEqual(expectedStep, timeSystem.LocalTime - localTime, 1e-9d, $"Local time did not slow down on frame {i}.");
+                Assert.AreEqual(expectedStep, timeSystem.ServerTime - serverTime, 1e-9d, $"Server time did not slow down on frame {i}.");
+            }
+        }
+
+        /// <summary>
+        /// Validates that a hard reset forward on server time leaves local time where it is when the same sync puts
+        /// local time behind, as it does when the RTT drops at the same time.
+        /// </summary>
+        [Test]
+        public void ForwardResetDoesNotStepLocalTimeBack()
+        {
+            const double deltaTime = 1.0d / 60.0d;
+            double receivedServerTime = 2;
+            var timeSystem = new NetworkTimeSystem(0.05d, 0.05d, 0.2d);
+            timeSystem.Reset(receivedServerTime, 2.0d);
+            var localTime = timeSystem.LocalTime;
+
+            // Server time 0.5s ahead with the half RTT down from 1s to 0.05s puts desired local time 0.45s behind.
+            receivedServerTime += 0.5d;
+            timeSystem.Sync(receivedServerTime, 0.1d);
+
+            Assert.IsTrue(timeSystem.Advance(deltaTime), "A sync 0.5s ahead did not hard-reset the clock.");
+            Assert.AreEqual(receivedServerTime + deltaTime - timeSystem.ServerBufferSec, timeSystem.ServerTime, 1e-9d);
+            Assert.AreEqual(localTime + deltaTime, timeSystem.LocalTime, 1e-9d, "Local time stepped back during the hard reset.");
+        }
+
+        /// <summary>
+        /// Validates that <see cref="NetworkTimeSystem.Reset"/> still sets the given time when it is earlier than the current one.
+        /// </summary>
+        [Test]
+        public void ResetCanStepTimeBack()
+        {
+            var timeSystem = new NetworkTimeSystem(0.05d, 0.05d, 0.2d);
+            timeSystem.Reset(2.0d, 0.1d);
+            timeSystem.Reset(1.0d, 0.1d);
+
+            Assert.AreEqual(1.0d - timeSystem.ServerBufferSec, timeSystem.ServerTime, 1e-9d);
+            Assert.AreEqual(1.0d + 0.05d + timeSystem.LocalBufferSec, timeSystem.LocalTime, 1e-9d);
+        }
     }
 }
