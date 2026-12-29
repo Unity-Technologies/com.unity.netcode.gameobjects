@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Unity.Collections;
 using Unity.Netcode.GameObjects.Timing;
 
@@ -178,10 +179,9 @@ namespace Unity.Netcode
         private static void WriteList(FastBufferWriter writer, List<T> list)
         {
             writer.WriteValueSafe((ushort)list.Count);
-            for (int i = 0; i < list.Count; i++)
+            foreach (ref var item in CollectionsMarshal.AsSpan(list))
             {
-                var value = list[i];
-                NetworkVariableSerialization<T>.Serializer.Write(writer, ref value);
+                NetworkVariableSerialization<T>.Serializer.Write(writer, ref item);
             }
         }
 
