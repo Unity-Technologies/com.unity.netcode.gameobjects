@@ -58,6 +58,15 @@ namespace Unity.Netcode
             }
         }
 
+        /// <summary>
+        /// Finalizer that ensures proper cleanup of network list resources
+        /// </summary>
+        // Kept to avoid a breaking change. We should remove it with the next major package version together with Dispose (It was kept to maintain compatibility but method was obsoleted)
+        ~NetworkList()
+        {
+            Dispose();
+        }
+
         /// <inheritdoc cref="NetworkVariable{T}.ResetDirty"/>
         public override void ResetDirty()
         {
