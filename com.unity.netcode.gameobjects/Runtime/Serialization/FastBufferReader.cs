@@ -332,11 +332,7 @@ namespace Unity.Netcode
         internal unsafe void MarkBytesRead(int amount)
         {
 #if DEBUG
-            if (Handle->InBitwiseContext)
-            {
-                throw new InvalidOperationException(
-                    "Cannot use BufferReader in bytewise mode while in a bitwise context.");
-            }
+            ThrowIfInBitwiseContext();
             if (Handle->Position + amount > Handle->AllowedReadMark)
             {
                 throw new OverflowException("Attempted to read without first calling TryBeginRead()");
@@ -360,6 +356,31 @@ namespace Unity.Netcode
         }
 
         /// <summary>
+        /// Conditional DEBUG build check for whether we're currently in a bitwise context or not.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">If called while in a bitwise context</exception>
+        [System.Diagnostics.Conditional("DEBUG")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private unsafe void ThrowIfInBitwiseContext()
+        {
+#if DEBUG
+            if (Handle->InBitwiseContext)
+            {
+                throw new InvalidOperationException("Cannot use BufferReader in bytewise mode while in a bitwise context.");
+            }
+#endif
+        }
+
+        /// <summary>
+        /// Validates whether there is at least this many bytes on this buffer ahead of our current read position.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal unsafe bool HasRemainingCapacity(long bytes)
+        {
+            return bytes >= 0 && bytes <= (long)Handle->Length - Handle->Position;
+        }
+
+        /// <summary>
         /// Allows faster serialization by batching bounds checking.
         /// When you know you will be reading multiple fields back-to-back and you know the total size,
         /// you can call TryBeginRead() once on the total size, and then follow it with calls to
@@ -376,14 +397,8 @@ namespace Unity.Netcode
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public unsafe bool TryBeginRead(int bytes)
         {
-#if DEBUG
-            if (Handle->InBitwiseContext)
-            {
-                throw new InvalidOperationException(
-                    "Cannot use BufferReader in bytewise mode while in a bitwise context.");
-            }
-#endif
-            if (Handle->Position + bytes > Handle->Length)
+            ThrowIfInBitwiseContext();
+            if (!HasRemainingCapacity(bytes))
             {
                 return false;
             }
@@ -409,25 +424,7 @@ namespace Unity.Netcode
         /// <returns>True if the read is allowed, false otherwise</returns>
         /// <exception cref="InvalidOperationException">If called while in a bitwise context</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public unsafe bool TryBeginReadValue<T>(in T value) where T : unmanaged
-        {
-#if DEBUG
-            if (Handle->InBitwiseContext)
-            {
-                throw new InvalidOperationException(
-                    "Cannot use BufferReader in bytewise mode while in a bitwise context.");
-            }
-#endif
-            int len = sizeof(T);
-            if (Handle->Position + len > Handle->Length)
-            {
-                return false;
-            }
-#if DEBUG
-            Handle->AllowedReadMark = Handle->Position + len;
-#endif
-            return true;
-        }
+        public unsafe bool TryBeginReadValue<T>(in T value) where T : unmanaged => TryBeginRead(sizeof(T));
 
         /// <summary>
         /// Internal version of TryBeginRead.
@@ -435,25 +432,19 @@ namespace Unity.Netcode
         /// </summary>
         /// <param name="bytes"></param>
         /// <returns>true upon success</returns>
-        /// <exception cref="InvalidOperationException"></exception>
+        /// <exception cref="InvalidOperationException">Throws if used while in a bitwise context</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal unsafe bool TryBeginReadInternal(int bytes)
+        internal unsafe bool TryBeginReadInternal(long bytes)
         {
-#if DEBUG
-            if (Handle->InBitwiseContext)
-            {
-                throw new InvalidOperationException(
-                    "Cannot use BufferReader in bytewise mode while in a bitwise context.");
-            }
-#endif
-            if (Handle->Position + bytes > Handle->Length)
+            ThrowIfInBitwiseContext();
+            if (!HasRemainingCapacity(bytes))
             {
                 return false;
             }
 #if DEBUG
             if (Handle->Position + bytes > Handle->AllowedReadMark)
             {
-                Handle->AllowedReadMark = Handle->Position + bytes;
+                Handle->AllowedReadMark = Handle->Position + (int)bytes;
             }
 #endif
             return true;
@@ -516,7 +507,7 @@ namespace Unity.Netcode
         /// <exception cref="NotImplementedException">Thrown if the type T does not properly implement NetworkSerialize</exception>
         public void ReadNetworkSerializable<T>(out T[] value) where T : INetworkSerializable, new()
         {
-            ReadValueSafe(out int size);
+            ReadAndValidateNetworkSerializableCollectionLength(out var size);
             value = new T[size];
             for (var i = 0; i < size; ++i)
             {
@@ -533,7 +524,7 @@ namespace Unity.Netcode
         /// <exception cref="NotImplementedException">Thrown if the type T does not properly implement NetworkSerialize</exception>
         public void ReadNetworkSerializable<T>(out NativeArray<T> value, Allocator allocator) where T : unmanaged, INetworkSerializable
         {
-            ReadValueSafe(out int size);
+            ReadAndValidateNetworkSerializableCollectionLength(out var size);
             value = new NativeArray<T>(size, allocator);
             for (var i = 0; i < size; ++i)
             {
@@ -551,7 +542,7 @@ namespace Unity.Netcode
         /// <exception cref="NotImplementedException">Thrown if the type T does not properly implement NetworkSerialize</exception>
         public void ReadNetworkSerializableInPlace<T>(ref NativeList<T> value) where T : unmanaged, INetworkSerializable
         {
-            ReadValueSafe(out int size);
+            ReadAndValidateNetworkSerializableCollectionLength(out var size);
             value.Resize(size, NativeArrayOptions.UninitializedMemory);
             for (var i = 0; i < size; ++i)
             {
@@ -571,28 +562,6 @@ namespace Unity.Netcode
         {
             var bufferSerializer = new BufferSerializer<BufferSerializerReader>(new BufferSerializerReader(this));
             value.NetworkSerialize(bufferSerializer);
-        }
-
-        /// <summary>
-        /// Validates the string's total byte count based on whether we are
-        /// using one or two byte characters.
-        /// </summary>
-        /// <remarks>
-        /// Will throw an overflow exception if the size is greater than <see cref="int.MaxValue"/>.
-        /// </remarks>
-        /// <param name="length">Character count</param>
-        /// <param name="oneByteChars">If false(default) 2 byte characters and if true 1 byte characters</param>
-        /// <returns>total size in bytes to read</returns>
-        /// <exception cref="OverflowException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private int ValidateStringByteCount(int length, bool oneByteChars)
-        {
-            var readSize = oneByteChars ? length : length * sizeof(char);
-            if (int.MaxValue < (uint)readSize)
-            {
-                throw new OverflowException($"Invalid reader position detected when trying to read a string of size {(uint)readSize}! This can result from an error in the serialization. Ensure deserialization exactly matches what was serialized!");
-            }
-            return readSize;
         }
 
         /// <summary>
@@ -633,16 +602,7 @@ namespace Unity.Netcode
         /// </remarks>
         /// <param name="s">Stores the read string</param>
         /// <param name="oneByteChars">If false(default) 2 byte characters and if true 1 byte characters.</param>
-        public unsafe void ReadValue(out string s, bool oneByteChars = false)
-        {
-            ReadLength(out int length);
-
-            // Validate the string's byte count based on the character count.
-            ValidateStringByteCount(length, oneByteChars);
-
-            // Read the string
-            ReadString(out s, length, oneByteChars);
-        }
+        public unsafe void ReadValue(out string s, bool oneByteChars = false) => ReadValueSafe(out s, oneByteChars);
 
         /// <summary>
         /// Reads a string after it performs bounds checking automatically.
@@ -656,13 +616,14 @@ namespace Unity.Netcode
         /// <param name="oneByteChars">If false(default) 2 byte characters and if true 1 byte characters.</param>
         public unsafe void ReadValueSafe(out string s, bool oneByteChars = false)
         {
-            ReadLengthSafe(out int length);
-
-            // Validate the string's byte count based on the character count and if it is valid begin reading based on the returned
-            // byte count.
-            if (!TryBeginReadInternal(ValidateStringByteCount(length, oneByteChars)))
+            int length;
+            if (oneByteChars)
             {
-                throw new OverflowException("Reading past the end of the buffer");
+                ReadAndValidateLength<byte>(out length);
+            }
+            else
+            {
+                ReadAndValidateLength<char>(out length);
             }
 
             // Read the string
@@ -671,9 +632,6 @@ namespace Unity.Netcode
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void ReadLengthSafe(out uint length) => ReadUnmanagedSafe(out length);
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private void ReadLength(out uint length) => ReadUnmanaged(out length);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void ReadLengthSafe(out int length)
@@ -686,11 +644,47 @@ namespace Unity.Netcode
             length = (int)temp;
         }
 
+        /// <summary>
+        /// Reads a length value off of the buffer and then validates that the length value wasn't corrupted.
+        /// Ensures that there's at least enough space on the buffer to read <paramref name="length"/> number of items of type <typeparamref name="T"/>.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private void ReadLength(out int length)
+        internal unsafe void ReadAndValidateLength<T>(out int length) where T : unmanaged
         {
-            ReadLength(out uint temp);
+            ReadLengthSafe(out uint temp);
+
+            // (temp * sizeof(T)) is the minimum capacity to read "length" number of things of type T off the buffer
+            // This multiplication is computed in long. sizeof(T) on a generic type is not a compile-time constant. With a non-constant int, C# promotes uint * int to long.
+            if (!TryBeginReadInternal(temp * sizeof(T)))
+            {
+                throw new OverflowException("Reading past the end of the buffer");
+            }
+
+            // Safe to cast after validating
             length = (int)temp;
+        }
+
+        // Each FixedString serializes a uint size at the head of a string.
+        // So a FixedString in a collection will require at least a uint amount of space on the buffer
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void ReadAndValidateFixedStringCollectionLength(out int length) => ReadAndValidateLength<uint>(out length);
+
+        // Using an existing max size as the max trusted INetworkSerializable collection size
+        private const int k_MaxNetworkSerializableCollectionLength = NetworkMessageManager.DefaultNonFragmentedMessageMaxSize;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void ReadAndValidateNetworkSerializableCollectionLength(out int length)
+        {
+            ReadLengthSafe(out length);
+
+            // Lengths above our max must fit on the buffer with at least one byte per element.
+            // INetworkSerializable can write zero bytes of data.
+            // Below this max, we don't bounds check and trust the length as-is.
+            // This limit blocks malicious packets from causing unintentional giant memory allocations, potentially crashing the process.
+            if (length > k_MaxNetworkSerializableCollectionLength && !HasRemainingCapacity(length))
+            {
+                throw new OverflowException($"{nameof(INetworkSerializable)} collection length {length} exceeds {k_MaxNetworkSerializableCollectionLength} and the remaining buffer size");
+            }
         }
 
         /// <summary>
@@ -706,11 +700,7 @@ namespace Unity.Netcode
         public unsafe void ReadPartialValue<T>(out T value, int bytesToRead, int offsetBytes = 0) where T : unmanaged
         {
 #if DEBUG
-            if (Handle->InBitwiseContext)
-            {
-                throw new InvalidOperationException(
-                    "Cannot use BufferReader in bytewise mode while in a bitwise context.");
-            }
+            ThrowIfInBitwiseContext();
             if (Handle->Position + bytesToRead > Handle->AllowedReadMark)
             {
                 throw new OverflowException($"Attempted to read without first calling {nameof(TryBeginRead)}()");
@@ -734,11 +724,7 @@ namespace Unity.Netcode
         public unsafe void ReadByte(out byte value)
         {
 #if DEBUG
-            if (Handle->InBitwiseContext)
-            {
-                throw new InvalidOperationException(
-                    "Cannot use BufferReader in bytewise mode while in a bitwise context.");
-            }
+            ThrowIfInBitwiseContext();
             if (Handle->Position + 1 > Handle->AllowedReadMark)
             {
                 throw new OverflowException($"Attempted to read without first calling {nameof(TryBeginRead)}()");
@@ -757,13 +743,7 @@ namespace Unity.Netcode
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public unsafe void ReadByteSafe(out byte value)
         {
-#if DEBUG
-            if (Handle->InBitwiseContext)
-            {
-                throw new InvalidOperationException(
-                    "Cannot use BufferReader in bytewise mode while in a bitwise context.");
-            }
-#endif
+            ThrowIfInBitwiseContext();
 
             if (!TryBeginReadInternal(1))
             {
@@ -782,11 +762,7 @@ namespace Unity.Netcode
         public unsafe void ReadBytes(byte* value, int size, int offset = 0)
         {
 #if DEBUG
-            if (Handle->InBitwiseContext)
-            {
-                throw new InvalidOperationException(
-                    "Cannot use BufferReader in bytewise mode while in a bitwise context.");
-            }
+            ThrowIfInBitwiseContext();
             if (Handle->Position + size > Handle->AllowedReadMark)
             {
                 throw new OverflowException($"Attempted to read without first calling {nameof(TryBeginRead)}()");
@@ -808,13 +784,7 @@ namespace Unity.Netcode
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public unsafe void ReadBytesSafe(byte* value, int size, int offset = 0)
         {
-#if DEBUG
-            if (Handle->InBitwiseContext)
-            {
-                throw new InvalidOperationException(
-                    "Cannot use BufferReader in bytewise mode while in a bitwise context.");
-            }
-#endif
+            ThrowIfInBitwiseContext();
 
             if (!TryBeginReadInternal(size))
             {
@@ -876,9 +846,11 @@ namespace Unity.Netcode
             }
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal unsafe void ReadUnmanaged<T>(out T[] value) where T : unmanaged
+        internal void ReadUnmanaged<T>(out T[] value) where T : unmanaged => ReadUnmanagedSafe(out value);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal unsafe void ReadUnmanagedSafe<T>(out T[] value) where T : unmanaged
         {
-            ReadLength(out int sizeInTs);
+            ReadAndValidateLength<T>(out int sizeInTs);
             int sizeInBytes = sizeInTs * sizeof(T);
             value = new T[sizeInTs];
             fixed (T* ptr = value)
@@ -888,53 +860,27 @@ namespace Unity.Netcode
             }
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal unsafe void ReadUnmanagedSafe<T>(out T[] value) where T : unmanaged
-        {
-            ReadLengthSafe(out int sizeInTs);
-            int sizeInBytes = sizeInTs * sizeof(T);
-            value = new T[sizeInTs];
-            fixed (T* ptr = value)
-            {
-                byte* bytes = (byte*)ptr;
-                ReadBytesSafe(bytes, sizeInBytes);
-            }
-        }
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal unsafe void ReadUnmanaged<T>(out NativeArray<T> value, Allocator allocator) where T : unmanaged
-        {
-            ReadLength(out int sizeInTs);
-            int sizeInBytes = sizeInTs * sizeof(T);
-            value = new NativeArray<T>(sizeInTs, allocator);
-            byte* bytes = (byte*)value.GetUnsafePtr();
-            ReadBytes(bytes, sizeInBytes);
-        }
+        internal unsafe void ReadUnmanaged<T>(out NativeArray<T> value, Allocator allocator) where T : unmanaged => ReadUnmanagedSafe(out value, allocator);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal unsafe void ReadUnmanagedSafe<T>(out NativeArray<T> value, Allocator allocator) where T : unmanaged
         {
-            ReadLengthSafe(out int sizeInTs);
+            ReadAndValidateLength<T>(out int sizeInTs);
             int sizeInBytes = sizeInTs * sizeof(T);
             value = new NativeArray<T>(sizeInTs, allocator);
             byte* bytes = (byte*)value.GetUnsafePtr();
-            ReadBytesSafe(bytes, sizeInBytes);
+            ReadBytes(bytes, sizeInBytes);
         }
 #if UNITY_NETCODE_NATIVE_COLLECTION_SUPPORT
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal unsafe void ReadUnmanagedInPlace<T>(ref NativeList<T> value) where T : unmanaged
+        internal unsafe void ReadUnmanagedInPlace<T>(ref NativeList<T> value) where T : unmanaged => ReadUnmanagedSafeInPlace(ref value);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal unsafe void ReadUnmanagedSafeInPlace<T>(ref NativeList<T> value) where T : unmanaged
         {
-            ReadLength(out int sizeInTs);
+            ReadAndValidateLength<T>(out int sizeInTs);
             int sizeInBytes = sizeInTs * sizeof(T);
             value.Resize(sizeInTs, NativeArrayOptions.UninitializedMemory);
             byte* bytes = (byte*)value.GetUnsafePtr();
             ReadBytes(bytes, sizeInBytes);
-        }
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal unsafe void ReadUnmanagedSafeInPlace<T>(ref NativeList<T> value) where T : unmanaged
-        {
-            ReadLengthSafe(out int sizeInTs);
-            int sizeInBytes = sizeInTs * sizeof(T);
-            value.Resize(sizeInTs, NativeArrayOptions.UninitializedMemory);
-            byte* bytes = (byte*)value.GetUnsafePtr();
-            ReadBytesSafe(bytes, sizeInBytes);
         }
 #endif
 
@@ -1695,15 +1641,7 @@ namespace Unity.Netcode
         /// <typeparam name="T">The type being serialized</typeparam>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public unsafe void ReadValue<T>(out T value, FastBufferWriter.ForFixedStrings unused = default)
-            where T : unmanaged, INativeList<byte>, IUTF8Bytes
-        {
-            ReadLength(out int length);
-            value = new T
-            {
-                Length = length
-            };
-            ReadBytes(value.GetUnsafePtr(), length);
-        }
+            where T : unmanaged, INativeList<byte>, IUTF8Bytes => ReadValueSafe(out value, unused);
 
 
         /// <summary>
@@ -1719,12 +1657,16 @@ namespace Unity.Netcode
         public unsafe void ReadValueSafe<T>(out T value, FastBufferWriter.ForFixedStrings unused = default)
             where T : unmanaged, INativeList<byte>, IUTF8Bytes
         {
-            ReadLengthSafe(out int length);
-            value = new T
+            ReadAndValidateLength<byte>(out int length);
+            value = new T();
+            // Unity will crash if you try to set the length of a FixedString to be larger than its capacity.
+            // Check that here in case of malicious packets.
+            if ((uint)length > (uint)value.Capacity)
             {
-                Length = length
-            };
-            ReadBytesSafe(value.GetUnsafePtr(), length);
+                throw new OverflowException($"FixedString length {length} exceeds its capacity of {value.Capacity}");
+            }
+            value.Length = length;
+            ReadBytes(value.GetUnsafePtr(), length);
         }
 
 
@@ -1741,9 +1683,21 @@ namespace Unity.Netcode
         public unsafe void ReadValueSafeInPlace<T>(ref T value, FastBufferWriter.ForFixedStrings unused = default)
             where T : unmanaged, INativeList<byte>, IUTF8Bytes
         {
-            ReadLengthSafe(out int length);
+            ReadAndValidateLength<byte>(out int length);
+            if ((uint)length > (uint)value.Capacity)
+            {
+                // NativeText and UnsafeText can grow the capacity where other types can crash
+                if (typeof(T) == typeof(NativeText) || typeof(T) == typeof(UnsafeText))
+                {
+                    value.Capacity = length;
+                }
+                if ((uint)length > (uint)value.Capacity)
+                {
+                    throw new OverflowException($"String length {length} exceeds its capacity of {value.Capacity}");
+                }
+            }
             value.Length = length;
-            ReadBytesSafe(value.GetUnsafePtr(), length);
+            ReadBytes(value.GetUnsafePtr(), length);
         }
 
         /// <summary>
@@ -1759,7 +1713,7 @@ namespace Unity.Netcode
         public unsafe void ReadValueSafe<T>(out NativeArray<T> value, Allocator allocator)
             where T : unmanaged, INativeList<byte>, IUTF8Bytes
         {
-            ReadLengthSafe(out int length);
+            ReadAndValidateFixedStringCollectionLength(out int length);
             value = new NativeArray<T>(length, allocator);
             var ptr = (T*)value.GetUnsafePtr();
             for (var i = 0; i < length; ++i)
@@ -1780,7 +1734,7 @@ namespace Unity.Netcode
         public unsafe void ReadValueSafeTemp<T>(out NativeArray<T> value)
             where T : unmanaged, INativeList<byte>, IUTF8Bytes
         {
-            ReadLengthSafe(out int length);
+            ReadAndValidateFixedStringCollectionLength(out int length);
             value = new NativeArray<T>(length, Allocator.Temp);
             var ptr = (T*)value.GetUnsafePtr();
             for (var i = 0; i < length; ++i)
@@ -1802,7 +1756,7 @@ namespace Unity.Netcode
         public void ReadValueSafe<T>(out T[] value, FastBufferWriter.ForFixedStrings unused = default)
             where T : unmanaged, INativeList<byte>, IUTF8Bytes
         {
-            ReadLengthSafe(out int length);
+            ReadAndValidateFixedStringCollectionLength(out int length);
             value = new T[length];
             for (var i = 0; i < length; ++i)
             {
@@ -1823,7 +1777,7 @@ namespace Unity.Netcode
         public void ReadValueSafeInPlace<T>(ref NativeList<T> value)
             where T : unmanaged, INativeList<byte>, IUTF8Bytes
         {
-            ReadLengthSafe(out int length);
+            ReadAndValidateFixedStringCollectionLength(out int length);
             value.Resize(length, NativeArrayOptions.UninitializedMemory);
             for (var i = 0; i < length; ++i)
             {

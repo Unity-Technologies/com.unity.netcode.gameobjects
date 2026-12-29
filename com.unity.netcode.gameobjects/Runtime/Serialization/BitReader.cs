@@ -77,6 +77,7 @@ namespace Unity.Netcode
                 ++totalBytesWrittenInBitwiseContext;
             }
 
+            // C# will up-cast the Position to a long, so we don't have to worry about overflow here.
             if (m_Reader.Handle->Position + totalBytesWrittenInBitwiseContext > m_Reader.Handle->Length)
             {
                 return false;
