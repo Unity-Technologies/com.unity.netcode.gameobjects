@@ -22,6 +22,7 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Fixed
 
+- Issue where a non-authority `NetworkTransform` using both `UseHalfFloatPrecision` and `UseUnreliableDeltas` could be drawn about 2 meters off until the next frame synchronization when a base position update arrived after the position deltas that followed it. (#4251)
 
 ### Security
 
