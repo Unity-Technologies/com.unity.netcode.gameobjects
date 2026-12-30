@@ -132,12 +132,10 @@ namespace Unity.Netcode.GameObjects.EditorTests
             var writer = new FastBufferWriter(1300, Allocator.Temp);
             using (writer)
             {
-                writer.TryBeginWrite(FastBufferWriter.GetWriteSize(batchHeader) +
-                                     FastBufferWriter.GetWriteSize(messageHeader) +
-                                     FastBufferWriter.GetWriteSize(message));
-                writer.WriteValue(batchHeader);
-                writer.WriteValue(messageHeader);
-                writer.WriteValue(message);
+                writer.WriteValueSafe(batchHeader);
+                BytePacker.WriteValueBitPacked(writer, messageHeader.MessageType);
+                BytePacker.WriteValueBitPacked(writer, messageHeader.MessageSize);
+                writer.WriteValueSafe(message);
 
                 // Fill out the rest of the batch header
                 writer.Seek(0);
