@@ -339,6 +339,10 @@ namespace Unity.Netcode
         {
             ushort returnValue = 0;
             byte* ptr = ((byte*)&returnValue);
+            if (!reader.TryBeginReadInternal(1))
+            {
+                throw new OverflowException("Reading past the end of the buffer");
+            }
             byte* data = reader.GetUnsafePtrAtCurrentPosition();
             // Mask out the first two bits - they contain the total byte count
             // (1, 2, or 3)
@@ -392,6 +396,10 @@ namespace Unity.Netcode
         {
             uint returnValue = 0;
             byte* ptr = ((byte*)&returnValue);
+            if (!reader.TryBeginReadInternal(1))
+            {
+                throw new OverflowException("Reading past the end of the buffer");
+            }
             byte* data = reader.GetUnsafePtrAtCurrentPosition();
             // Mask out the first three bits - they contain the total byte count (1-5)
             int numBytes = (data[0] & 0b111);
@@ -428,6 +436,8 @@ namespace Unity.Netcode
                     ptr[3] = data[4];
                     value = returnValue;
                     return;
+                default:
+                    throw new InvalidOperationException("Could not read bit-packed value: impossible byte count");
             }
 
             value = returnValue >> 3;
@@ -455,6 +465,10 @@ namespace Unity.Netcode
         {
             ulong returnValue = 0;
             byte* ptr = ((byte*)&returnValue);
+            if (!reader.TryBeginReadInternal(1))
+            {
+                throw new OverflowException("Reading past the end of the buffer");
+            }
             byte* data = reader.GetUnsafePtrAtCurrentPosition();
             // Mask out the first four bits - they contain the total byte count (1-9)
             int numBytes = (data[0] & 0b1111);
@@ -529,6 +543,8 @@ namespace Unity.Netcode
                     ptr[7] = data[8];
                     value = returnValue;
                     return;
+                default:
+                    throw new InvalidOperationException("Could not read bit-packed value: impossible byte count");
             }
 
             value = returnValue >> 4;

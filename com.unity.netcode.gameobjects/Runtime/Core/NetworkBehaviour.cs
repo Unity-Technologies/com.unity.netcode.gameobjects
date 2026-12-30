@@ -1492,7 +1492,7 @@ namespace Unity.Netcode
                         var writePos = writer.Position;
                         // Note: This value can't be packed because we don't know how large it will be in advance
                         // we reserve space for it, then write the data, then come back and write the final size value
-                        writer.WriteValueSafe(0);
+                        writer.WriteLengthSafe(0);
                         var startPos = writer.Position;
 
                         // Write the NetworkVariable field value
@@ -1501,7 +1501,7 @@ namespace Unity.Netcode
                         // Write the NetworkVariable field value size
                         var size = writer.Position - startPos;
                         writer.Seek(writePos);
-                        writer.WriteValueSafe(size);
+                        writer.WriteLengthSafe(size);
                         writer.Seek(startPos + size);
                     }
                     else
@@ -1514,7 +1514,7 @@ namespace Unity.Netcode
                 {
                     // Client-Server Only: If the client cannot read this field, then skip it but write a 0 for this NetworkVariable's position
                     {
-                        writer.WriteValueSafe(0);
+                        writer.WriteLengthSafe(0);
                     }
                 }
             }
@@ -1544,7 +1544,7 @@ namespace Unity.Netcode
                 {
                     if (ensureLengthSafety)
                     {
-                        reader.ReadValueSafe(out expectedBytesToRead);
+                        reader.ReadAndValidateSectionLength(out expectedBytesToRead);
                         if (expectedBytesToRead == 0)
                         {
                             Debug.LogError($"[{name}][NetworkObjectId: {NetworkObjectId}][NetworkBehaviourId: {NetworkBehaviourId}][{field.Name}] Expected non-zero size readable NetworkVariable! (Skipping)");
@@ -1558,10 +1558,11 @@ namespace Unity.Netcode
                     // If skipping and length safety, then fill in a 0 size for this one spot
                     if (ensureLengthSafety)
                     {
-                        reader.ReadValueSafe(out expectedBytesToRead);
+                        reader.ReadAndValidateSectionLength(out expectedBytesToRead);
                         if (expectedBytesToRead != 0)
                         {
                             Debug.LogError($"[{name}][NetworkObjectId: {NetworkObjectId}][NetworkBehaviourId: {NetworkBehaviourId}][{field.Name}] Expected zero size for non-readable NetworkVariable when EnsureNetworkVariableLengthSafety is enabled! (Skipping)");
+                            reader.Seek(reader.Position + expectedBytesToRead);
                         }
                     }
                     continue;
@@ -1662,7 +1663,7 @@ namespace Unity.Netcode
                 // Save our position where we will write the final size being written so we can skip over it in the
                 // event an exception occurs when deserializing.
                 var sizePosition = writer.Position;
-                writer.WriteValueSafe(0);
+                writer.WriteLengthSafe(0);
 
                 // Save our position before synchronizing to determine how much was written
                 var positionBeforeSynchronize = writer.Position;
@@ -1700,7 +1701,7 @@ namespace Unity.Netcode
                     // Write the number of bytes serialized to handle exceptions on the deserialization side
                     var bytesWritten = finalPosition - positionBeforeSynchronize;
                     writer.Seek(sizePosition);
-                    writer.WriteValueSafe(bytesWritten);
+                    writer.WriteLengthSafe(bytesWritten);
                     writer.Seek(finalPosition);
                 }
                 return true;
@@ -1709,7 +1710,7 @@ namespace Unity.Netcode
             {
                 var reader = serializer.GetFastBufferReader();
                 // We will always read the expected byte count
-                reader.ReadValueSafe(out int expectedBytesToRead);
+                reader.ReadAndValidateSectionLength(out var expectedBytesToRead);
 
                 // Save our position before we begin synchronization deserialization
                 var positionBeforeSynchronize = reader.Position;

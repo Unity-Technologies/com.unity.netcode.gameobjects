@@ -13,6 +13,9 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Changed
 
+- `FastBufferReader.TryBeginRead` now returns `false` for negative sizes.
+- The non-`Safe` `FastBufferReader.ReadValue` overloads for strings, arrays, `NativeArray`, `NativeList` and `FixedString` types now bounds-check their own length and throw an `OverflowException` instead of relying on a prior `TryBeginRead` call.
+- Reading a collection of more than 1296 `INetworkSerializable` elements now throws an `OverflowException` if the remaining buffer holds fewer bytes than the element count. (#4288)
 
 ### Deprecated
 
@@ -24,9 +27,11 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 - Issue where a non-authority `NetworkTransform` using both `UseHalfFloatPrecision` and `UseUnreliableDeltas` could be drawn about 2 meters off until the next frame synchronization when a base position update arrived after the position deltas that followed it. (#4252)
 - Issue where a time sync that arrived late could step a client's network time back, so the `NetworkTransform`s it owns sent no state updates until its time caught up again. A late time sync now slows the client's time down instead, and a `NetworkTransform` keeps sending with increasing ticks if the time does step back. (#4262)
+- Issue where `FastBufferWriter.WriteNetworkSerializable` collection overloads wrote every element instead of only the range given by `count` and `offset`. (#4288)
 
 ### Security
 
+- Added bounds checking to lengths in received packets before trusting the values. Fixes issues where a malicious packet could potentially cause memory corruption or out-of-bounds memory reads. (#4288)
 
 ### Obsolete
 

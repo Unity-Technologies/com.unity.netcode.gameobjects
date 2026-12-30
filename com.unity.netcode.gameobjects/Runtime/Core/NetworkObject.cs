@@ -3727,7 +3727,7 @@ namespace Unity.Netcode
                 // write placeholder for serialized data size.
                 // Can't be bitpacked because we don't know the value until we calculate it later
                 var positionBeforeSynchronizing = writer.Position;
-                writer.WriteValueSafe(0);
+                writer.WriteLengthSafe(0);
                 var sizeToSkipCalculationPosition = writer.Position;
 
                 if (HasInstantiationData)
@@ -3744,7 +3744,7 @@ namespace Unity.Netcode
                 writer.Seek(positionBeforeSynchronizing);
                 // We want the size of everything after our size to skip calculation position
                 var size = currentPosition - sizeToSkipCalculationPosition;
-                writer.WriteValueSafe(size);
+                writer.WriteLengthSafe(size);
                 // seek back to the head of the writer.
                 writer.Seek(currentPosition);
             }
@@ -3806,7 +3806,7 @@ namespace Unity.Netcode
 
                 // Read the size of the remaining synchronization data
                 // This data will be read in AddSceneObject()
-                reader.ReadValueSafe(out SynchronizationDataSize);
+                reader.ReadAndValidateSectionLength(out SynchronizationDataSize);
             }
         }
 
@@ -3875,7 +3875,13 @@ namespace Unity.Netcode
                 {
                     reader.ReadValueSafe(out ushort networkBehaviourId);
                     var networkBehaviour = GetNetworkBehaviourAtOrderIndex(networkBehaviourId);
-                    networkBehaviour?.Synchronize(ref serializer, targetClientId);
+                    if (networkBehaviour == null)
+                    {
+                        reader.ReadAndValidateSectionLength(out var sizeToSkip);
+                        reader.Seek(reader.Position + sizeToSkip);
+                        continue;
+                    }
+                    networkBehaviour.Synchronize(ref serializer, targetClientId);
                 }
             }
         }

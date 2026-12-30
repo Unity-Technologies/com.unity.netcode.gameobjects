@@ -289,16 +289,7 @@ namespace Unity.Netcode.GameObjects.EditorTests
                     var deserializer =
                         new BufferSerializer<BufferSerializerReader>(new BufferSerializerReader(reader));
                     int[] readValue = null;
-                    try
-                    {
-                        deserializer.SerializeValuePreChecked(ref readValue);
-                    }
-                    catch (OverflowException)
-                    {
-                        // Pass
-                    }
-
-                    Assert.IsTrue(deserializer.PreCheck(FastBufferWriter.GetWriteSize(value)));
+                    // Reader PreChecked reads now bounds-check themselves, so no PreCheck is required
                     deserializer.SerializeValuePreChecked(ref readValue);
 
                     Assert.AreEqual(value, readValue);
@@ -333,16 +324,7 @@ namespace Unity.Netcode.GameObjects.EditorTests
                     var deserializer =
                         new BufferSerializer<BufferSerializerReader>(new BufferSerializerReader(reader));
                     string readValue = null;
-                    try
-                    {
-                        deserializer.SerializeValuePreChecked(ref readValue, oneBytChars);
-                    }
-                    catch (OverflowException)
-                    {
-                        // Pass
-                    }
-
-                    Assert.IsTrue(deserializer.PreCheck(FastBufferWriter.GetWriteSize(value, oneBytChars)));
+                    // Reader PreChecked reads now bounds-check themselves, so no PreCheck is required
                     deserializer.SerializeValuePreChecked(ref readValue, oneBytChars);
 
                     Assert.AreEqual(value, readValue);

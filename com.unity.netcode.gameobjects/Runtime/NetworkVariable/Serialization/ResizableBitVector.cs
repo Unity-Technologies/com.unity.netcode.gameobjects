@@ -94,19 +94,20 @@ namespace Unity.Netcode
 
         public unsafe void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
-            var length = m_Bits.Length;
-            serializer.SerializeValue(ref length);
-            m_Bits.ResizeUninitialized(length);
-            var ptr = m_Bits.GetUnsafePtr();
+            if (serializer.IsWriter)
             {
-                if (serializer.IsReader)
-                {
-                    serializer.GetFastBufferReader().ReadBytesSafe(ptr, length);
-                }
-                else
-                {
-                    serializer.GetFastBufferWriter().WriteBytesSafe(ptr, length);
-                }
+                var writer = serializer.GetFastBufferWriter();
+                var length = m_Bits.Length;
+                writer.WriteLengthSafe(length);
+                writer.WriteBytesSafe(m_Bits.GetUnsafeReadOnlyPtr(), length);
+            }
+            else
+            {
+                var reader = serializer.GetFastBufferReader();
+                reader.ReadAndValidateLength<byte>(out var length);
+                m_Bits.ResizeUninitialized(length);
+                var ptr = m_Bits.GetUnsafePtr();
+                reader.ReadBytes(ptr, length);
             }
         }
     }

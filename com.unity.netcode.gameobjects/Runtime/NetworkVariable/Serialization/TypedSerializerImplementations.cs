@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
 using Unity.Mathematics;
 
 namespace Unity.Netcode
@@ -808,6 +809,17 @@ namespace Unity.Netcode
             using var toDispose = changes;
             {
                 reader.ReadNetworkSerializableInPlace(ref changes);
+
+                CollectionSerializationUtility.ValidateDeltaLength(length, value.Length, changes);
+                if ((uint)length > (uint)value.Capacity)
+                {
+                    // NativeText and UnsafeText can grow. Other types (FixedString) will corrupt memory if they try to grow
+                    if (typeof(T) != typeof(NativeText) && typeof(T) != typeof(UnsafeText))
+                    {
+                        throw new OverflowException($"String length {length} exceeds its capacity of {value.Capacity}");
+                    }
+                    value.Capacity = length;
+                }
 
                 value.Length = length;
 
