@@ -1,10 +1,10 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using NUnit.Framework;
 using Unity.Netcode;
 using Unity.Netcode.TestHelpers.Runtime;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -13,6 +13,7 @@ namespace TestProject.RuntimeTests
     [TestFixture(HostOrServer.Host)]
     [TestFixture(HostOrServer.Server)]
     [TestFixture(HostOrServer.DAHost)]
+    [NoAutoStaticsCleanup]
     public class OnSceneEventCallbackTests : NetcodeIntegrationTest
     {
         protected override int NumberOfClients => 1;
@@ -106,7 +107,7 @@ namespace TestProject.RuntimeTests
                 // Load the scene initially
                 authority.SceneManager.LoadScene(k_SceneToLoad, LoadSceneMode.Additive);
 
-                yield return WaitForConditionOrTimeOut(ValidateSceneIsLoaded);
+                yield return WaitForSceneLoadedOrTimeout(k_SceneToLoad);
                 AssertOnTimeout($"[Setup] Timed out waiting for client to load the scene {k_SceneToLoad}!");
 
                 // Wait for any pending messages to be processed
@@ -180,7 +181,7 @@ namespace TestProject.RuntimeTests
             {
                 Assert.That(authority.SceneManager.LoadScene(loadCall, LoadSceneMode.Additive) == SceneEventProgressStatus.Started);
 
-                yield return WaitForConditionOrTimeOut(ValidateSceneIsLoaded);
+                yield return WaitForSceneLoadedOrTimeout(k_SceneToLoad);
                 AssertOnTimeout($"[Test] Timed out waiting for client to load the scene {k_SceneToLoad}!");
             }
             else
@@ -201,28 +202,6 @@ namespace TestProject.RuntimeTests
             }
 
             managerToTest.SceneManager.OnSceneEvent -= OnSceneEvent;
-        }
-
-        private bool ValidateSceneIsLoaded(StringBuilder errorBuilder)
-        {
-            foreach (var manager in m_NetworkManagers)
-            {
-                // default will have isLoaded as false so we can get the scene or default and test on isLoaded
-                var loadedScene = manager.SceneManager.ScenesLoaded.Values.FirstOrDefault(scene => scene.name == k_SceneToLoad);
-                if (!loadedScene.isLoaded)
-                {
-                    errorBuilder.AppendLine($"[ValidateIsLoaded] Scene {loadedScene.name} exists but is not loaded!");
-                    return false;
-                }
-
-                if (manager.SceneManager.SceneEventProgressTracking.Count > 0)
-                {
-                    errorBuilder.AppendLine($"[ValidateIsLoaded] NetworkManager {manager.name} still has progress tracking events.");
-                    return false;
-                }
-            }
-
-            return true;
         }
 
         private bool ValidateSceneIsUnloaded()
