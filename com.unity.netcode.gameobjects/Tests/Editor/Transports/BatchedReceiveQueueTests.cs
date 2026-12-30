@@ -188,5 +188,25 @@ namespace Unity.Netcode.GameObjects.EditorTests
             Assert.AreEqual(default(ArraySegment<byte>), q.PopMessage());
             Assert.True(q.IsEmpty);
         }
+
+        [Test]
+        public void BatchedReceiveQueue_PushReaderAfterEmptyReader()
+        {
+            var empty = new NativeArray<byte>(0, Allocator.Temp);
+            var q = new BatchedReceiveQueue(new DataStreamReader(empty));
+
+            var data = new NativeArray<byte>(sizeof(int) + 1, Allocator.Temp);
+            var writer = new DataStreamWriter(data);
+            writer.WriteInt(1);
+            writer.WriteByte(42);
+
+            // Check the queue can grow after being initialized with an empty reader.
+            q.PushReader(new DataStreamReader(data));
+
+            var message = q.PopMessage();
+            Assert.AreEqual(1, message.Count);
+            Assert.AreEqual((byte)42, message.Array[message.Offset]);
+            Assert.True(q.IsEmpty);
+        }
     }
 }

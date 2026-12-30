@@ -15,7 +15,8 @@ namespace Unity.Netcode.Unified
     [BurstCompile]
     internal unsafe struct FixedBytes1280
     {
-        public fixed byte Buffer[1280];
+        public const int Capacity = 1280;
+        public fixed byte Buffer[Capacity];
         public int Length;
 
         // Returns a direct pointer to the data in the buffer.
@@ -63,13 +64,20 @@ namespace Unity.Netcode.Unified
         public unsafe void Deserialize(ref DataStreamReader reader, in RpcDeserializerState state, ref TransportRpc data)
         {
             var length = reader.ReadInt();
-            data.Value.Buffer = new FixedBytes1280
+            data.Value.Buffer = default;
+
+            // The length comes from the remote peer, so check it before it sizes the span.
+            // ReadBytes does not check the destination: a length above Capacity overwrites Length and the stack,
+            // and a read past the end of the packet clears the whole span. Senders never send 0.
+            // Leaving the payload unread makes RpcSystem reject the RPC and disconnect the sender.
+            if (length <= 0 || length > FixedBytes1280.Capacity)
             {
-                Length = length
-            };
+                return;
+            }
 
             var span = new Span<byte>(FixedBytes1280.GetUnsafePtr(data.Value.Buffer), length);
             reader.ReadBytes(span);
+            data.Value.Buffer.Length = reader.HasFailedReads ? 0 : length;
         }
 
         [BurstCompile(DisableDirectCall = true)]
@@ -77,7 +85,11 @@ namespace Unity.Netcode.Unified
         {
             var element = new TransportRpc();
             element.Deserialize(ref parameters.Reader, parameters.DeserializerState, ref element);
-            parameters.CommandBuffer.AppendToBuffer(parameters.JobIndex, parameters.Connection, element.Value);
+            // Deserialize leaves the buffer empty when the RPC is invalid.
+            if (element.Value.Buffer.Length > 0)
+            {
+                parameters.CommandBuffer.AppendToBuffer(parameters.JobIndex, parameters.Connection, element.Value);
+            }
         }
 
         private static readonly PortableFunctionPointer<RpcExecutor.ExecuteDelegate> k_InvokeExecuteFunctionPointer = new PortableFunctionPointer<RpcExecutor.ExecuteDelegate>(InvokeExecute);
@@ -229,6 +241,12 @@ namespace Unity.Netcode.Unified
         {
             // The connection is removed on disconnect, which can be ahead of its last messages.
             if (!m_Connections.TryGetValue(connectionId, out ConnectionInfo connectionInfo))
+            {
+                return;
+            }
+
+            // Length sizes the copy into the receive queue below; TransportRpc.Deserialize already rejects anything outside this range.
+            if (buffer.Length <= 0 || buffer.Length > FixedBytes1280.Capacity)
             {
                 return;
             }
