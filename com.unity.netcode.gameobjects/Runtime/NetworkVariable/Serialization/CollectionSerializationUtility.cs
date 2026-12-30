@@ -13,12 +13,20 @@ namespace Unity.Netcode
         /// WriteDelta sets a change bit for every appended element, so growth must be backed by change bits
         /// (and the change bits themselves have already been bounds checked against the buffer).
         /// </summary>
-        /// <exception cref="OverflowException">If the length is negative, or grows past the received change bits</exception>
+        /// <exception cref="OverflowException">If the length is negative, or any grown index lacks a change bit</exception>
         internal static void ValidateDeltaLength(int length, int previousLength, ResizableBitVector changes)
         {
-            if (length < 0 || (length > previousLength && !changes.IsSet(length - 1)))
+            if (length < 0)
             {
                 throw new OverflowException($"Invalid delta length {length} (previous length {previousLength})");
+            }
+            // WriteDelta sets a change bit for every appended element, so every grown index must be backed by one.
+            for (var i = previousLength; i < length; ++i)
+            {
+                if (!changes.IsSet(i))
+                {
+                    throw new OverflowException($"Invalid delta length {length} (previous length {previousLength})");
+                }
             }
         }
 

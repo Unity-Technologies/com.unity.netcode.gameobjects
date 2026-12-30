@@ -447,9 +447,9 @@ namespace Unity.Netcode
         {
             int sizeInTs = count != -1 ? count : array.Length - offset;
             WriteLengthSafe(sizeInTs);
-            foreach (var item in array)
+            for (var i = offset; i < offset + sizeInTs; ++i)
             {
-                WriteNetworkSerializable(item);
+                WriteNetworkSerializable(array[i]);
             }
         }
 
@@ -464,9 +464,9 @@ namespace Unity.Netcode
         {
             int sizeInTs = count != -1 ? count : array.Length - offset;
             WriteLengthSafe(sizeInTs);
-            foreach (var item in array)
+            for (var i = offset; i < offset + sizeInTs; ++i)
             {
-                WriteNetworkSerializable(item);
+                WriteNetworkSerializable(array[i]);
             }
         }
 
@@ -482,9 +482,9 @@ namespace Unity.Netcode
         {
             int sizeInTs = count != -1 ? count : array.Length - offset;
             WriteLengthSafe(sizeInTs);
-            foreach (var item in array)
+            for (var i = offset; i < offset + sizeInTs; ++i)
             {
-                WriteNetworkSerializable(item);
+                WriteNetworkSerializable(array[i]);
             }
         }
 #endif

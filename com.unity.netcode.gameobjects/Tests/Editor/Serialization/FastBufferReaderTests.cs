@@ -1023,89 +1023,127 @@ namespace Unity.Netcode.GameObjects.EditorTests
         }
 
         /// <summary>
-        /// Validates that length values read from a malformed buffer are rejected with an
-        /// <see cref="OverflowException"/> instead of overflowing the bounds checks, writing past a
-        /// FixedString's capacity, or allocating storage the buffer cannot contain.
-        /// Also validates that collections of zero-byte <see cref="INetworkSerializable"/>s still round-trip.
+        /// A string length whose byte count wraps the bounds check when added to the position is rejected.
         /// </summary>
         [Test]
-        public void ReadingMalformedLengthsThrowsInsteadOfOverrunning()
+        public void ReadingStringWithWrappingLengthThrows()
         {
-            // Step 1: A string length whose byte count wraps the bounds check when added to the position.
-            using (var reader = new FastBufferReader(new byte[] { 0xFF, 0xFF, 0xFF, 0x3F }, Allocator.Temp))
-            {
-                Assert.Throws<OverflowException>(() => reader.ReadValueSafe(out string _));
-            }
+            using var reader = new FastBufferReader(new byte[] { 0xFF, 0xFF, 0xFF, 0x3F }, Allocator.Temp);
+            Assert.Throws<OverflowException>(() => reader.ReadValueSafe(out string _));
+        }
 
-            // Step 2: TryBeginRead rejects negative sizes and sizes that wrap past int.MaxValue.
-            using (var reader = new FastBufferReader(new byte[8], Allocator.Temp))
-            {
-                reader.ReadValueSafe(out int _);
-                Assert.IsFalse(reader.TryBeginRead(-1), "TryBeginRead accepted a negative size");
-                Assert.IsFalse(reader.TryBeginRead(int.MaxValue), "TryBeginRead accepted a size that overflows the position");
-            }
+        /// <summary>
+        /// TryBeginRead rejects negative sizes and sizes that wrap past int.MaxValue.
+        /// </summary>
+        [Test]
+        public void TryBeginReadRejectsNegativeAndOverflowingSizes()
+        {
+            using var reader = new FastBufferReader(new byte[8], Allocator.Temp);
+            reader.ReadValueSafe(out int _);
+            Assert.IsFalse(reader.TryBeginRead(-1), "TryBeginRead accepted a negative size");
+            Assert.IsFalse(reader.TryBeginRead(int.MaxValue), "TryBeginRead accepted a size that overflows the position");
+        }
 
-            // Step 3: A FixedString length beyond the type's capacity.
+        /// <summary>
+        /// A FixedString length beyond the type's capacity is rejected by safe, in-place and unsafe reads.
+        /// </summary>
+        [Test]
+        public void ReadingFixedStringLongerThanCapacityThrows()
+        {
             const int fixedStringLength = 100;
-            using (var writer = new FastBufferWriter(sizeof(uint) + fixedStringLength, Allocator.Temp))
-            {
-                writer.WriteValueSafe((uint)fixedStringLength);
-                writer.WriteBytesSafe(new byte[fixedStringLength]);
-                using var reader = new FastBufferReader(writer, Allocator.Temp);
-                // Safe reads
-                Assert.Throws<OverflowException>(() => reader.ReadValueSafe(out FixedString32Bytes _));
-                reader.Seek(0);
-                var inPlace = new FixedString32Bytes();
-                Assert.Throws<OverflowException>(() => reader.ReadValueSafeInPlace(ref inPlace));
+            using var writer = new FastBufferWriter(sizeof(uint) + fixedStringLength, Allocator.Temp);
+            writer.WriteValueSafe((uint)fixedStringLength);
+            writer.WriteBytesSafe(new byte[fixedStringLength]);
+            using var reader = new FastBufferReader(writer, Allocator.Temp);
 
-                // Unsafe read
-                reader.Seek(0);
-                Assert.IsTrue(reader.TryBeginRead(sizeof(uint) + fixedStringLength), "Reader denied read permission");
-                Assert.Throws<OverflowException>(() => reader.ReadValue(out FixedString32Bytes _));
-            }
+            // Safe reads
+            Assert.Throws<OverflowException>(() => reader.ReadValueSafe(out FixedString32Bytes _));
+            reader.Seek(0);
+            var inPlace = new FixedString32Bytes();
+            Assert.Throws<OverflowException>(() => reader.ReadValueSafeInPlace(ref inPlace));
 
-            // Step 4: Unmanaged and FixedString collection lengths larger than the remaining buffer are rejected before allocating.
-            using (var writer = new FastBufferWriter(sizeof(uint), Allocator.Temp))
-            {
-                writer.WriteValueSafe((uint)(int.MaxValue / sizeof(int)));
-                using var reader = new FastBufferReader(writer, Allocator.Temp);
-                Assert.Throws<OverflowException>(() => reader.ReadValueSafe(out int[] _));
-                reader.Seek(0);
-                Assert.Throws<OverflowException>(() => reader.ReadValueSafe(out NativeArray<int> _, Allocator.Temp));
-                reader.Seek(0);
-                Assert.Throws<OverflowException>(() => reader.ReadValueSafe(out FixedString32Bytes[] _));
+            // Unsafe read
+            reader.Seek(0);
+            Assert.IsTrue(reader.TryBeginRead(sizeof(uint) + fixedStringLength), "Reader denied read permission");
+            Assert.Throws<OverflowException>(() => reader.ReadValue(out FixedString32Bytes _));
+        }
 
-                // Unsafe reads are bounded by the buffer too, not just by the caller's TryBeginRead.
-                reader.Seek(0);
-                Assert.IsTrue(reader.TryBeginRead(sizeof(uint)), "Reader denied read permission");
-                Assert.Throws<OverflowException>(() => reader.ReadValue(out int[] _));
-            }
+        /// <summary>
+        /// Unmanaged and FixedString collection lengths larger than the remaining buffer are rejected before allocating.
+        /// </summary>
+        [Test]
+        public void ReadingCollectionLongerThanBufferThrows()
+        {
+            using var writer = new FastBufferWriter(sizeof(uint), Allocator.Temp);
+            writer.WriteValueSafe((uint)(int.MaxValue / sizeof(int)));
+            using var reader = new FastBufferReader(writer, Allocator.Temp);
 
-            // Step 5: A negative INetworkSerializable collection size (0xFFFFFFFF as uint).
-            // ReadLengthSafe rejects lengths above int.MaxValue with an InvalidCastException.
-            using (var writer = new FastBufferWriter(sizeof(int), Allocator.Temp))
-            {
-                writer.WriteValueSafe(-1);
-                using var reader = new FastBufferReader(writer, Allocator.Temp);
-                Assert.Throws<InvalidCastException>(() => reader.ReadValueSafe(out EmptyNetworkSerializable[] _));
-                reader.Seek(0);
-                Assert.Throws<InvalidCastException>(() => reader.ReadNetworkSerializable(out NativeArray<EmptyNetworkSerializable> _, Allocator.Temp));
-            }
+            Assert.Throws<OverflowException>(() => reader.ReadValueSafe(out int[] _));
+            reader.Seek(0);
+            Assert.Throws<OverflowException>(() => reader.ReadValueSafe(out NativeArray<int> _, Allocator.Temp));
+            reader.Seek(0);
+            Assert.Throws<OverflowException>(() => reader.ReadValueSafe(out FixedString32Bytes[] _));
 
-            // Step 6: Collections of zero-byte INetworkSerializables are valid and must still be read,
-            // even though their element count exceeds the number of bytes in the buffer.
+            // Unsafe reads are bounded by the buffer too, not just by the caller's TryBeginRead.
+            reader.Seek(0);
+            Assert.IsTrue(reader.TryBeginRead(sizeof(uint)), "Reader denied read permission");
+            Assert.Throws<OverflowException>(() => reader.ReadValue(out int[] _));
+        }
+
+        /// <summary>
+        /// A negative INetworkSerializable collection size (0xFFFFFFFF as uint) is rejected.
+        /// ReadLengthSafe rejects lengths above int.MaxValue with an InvalidCastException.
+        /// </summary>
+        [Test]
+        public void ReadingNegativeNetworkSerializableCollectionLengthThrows()
+        {
+            using var writer = new FastBufferWriter(sizeof(int), Allocator.Temp);
+            writer.WriteValueSafe(-1);
+            using var reader = new FastBufferReader(writer, Allocator.Temp);
+
+            Assert.Throws<InvalidCastException>(() => reader.ReadValueSafe(out EmptyNetworkSerializable[] _));
+            reader.Seek(0);
+            Assert.Throws<InvalidCastException>(() => reader.ReadNetworkSerializable(out NativeArray<EmptyNetworkSerializable> _, Allocator.Temp));
+        }
+
+        /// <summary>
+        /// Collections of zero-byte INetworkSerializables are valid and must still be read,
+        /// even though their element count exceeds the number of bytes in the buffer.
+        /// </summary>
+        [Test]
+        public void ReadingZeroByteNetworkSerializableCollectionSucceeds()
+        {
             const int emptyElementCount = 1000;
-            using (var writer = new FastBufferWriter(sizeof(int), Allocator.Temp))
+            using var writer = new FastBufferWriter(sizeof(int), Allocator.Temp);
+            writer.WriteValueSafe(new EmptyNetworkSerializable[emptyElementCount]);
+            using var reader = new FastBufferReader(writer, Allocator.Temp);
+
+            reader.ReadValueSafe(out EmptyNetworkSerializable[] array);
+            Assert.AreEqual(emptyElementCount, array.Length, "Managed array read returned the wrong length");
+
+            reader.Seek(0);
+            reader.ReadNetworkSerializable(out NativeArray<EmptyNetworkSerializable> nativeArray, Allocator.Temp);
+            using (nativeArray)
             {
-                writer.WriteValueSafe(new EmptyNetworkSerializable[emptyElementCount]);
-                using var reader = new FastBufferReader(writer, Allocator.Temp);
-                reader.ReadValueSafe(out EmptyNetworkSerializable[] array);
-                Assert.AreEqual(emptyElementCount, array.Length);
-                reader.Seek(0);
-                reader.ReadNetworkSerializable(out NativeArray<EmptyNetworkSerializable> nativeArray, Allocator.Temp);
-                Assert.AreEqual(emptyElementCount, nativeArray.Length);
-                nativeArray.Dispose();
+                Assert.AreEqual(emptyElementCount, nativeArray.Length, "NativeArray read returned the wrong length");
             }
+        }
+
+        /// <summary>
+        /// Above <see cref="FastBufferReader.MaxNetworkSerializableCollectionLength"/>, a count the remaining
+        /// buffer can't back with at least one byte per element is rejected.
+        /// </summary>
+        [Test]
+        public void ReadingNetworkSerializableCollectionOverCutoffThrows()
+        {
+            const int overCutoffCount = FastBufferReader.MaxNetworkSerializableCollectionLength + 1;
+            using var writer = new FastBufferWriter(sizeof(int), Allocator.Temp);
+            writer.WriteValueSafe(new EmptyNetworkSerializable[overCutoffCount]);
+            using var reader = new FastBufferReader(writer, Allocator.Temp);
+
+            Assert.Throws<OverflowException>(() => reader.ReadValueSafe(out EmptyNetworkSerializable[] _));
+            reader.Seek(0);
+            Assert.Throws<OverflowException>(() => reader.ReadNetworkSerializable(out NativeArray<EmptyNetworkSerializable> _, Allocator.Temp));
         }
 
         [TestCase(1, 0)]

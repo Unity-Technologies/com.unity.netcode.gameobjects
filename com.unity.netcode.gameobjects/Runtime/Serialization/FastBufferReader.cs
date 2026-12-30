@@ -670,7 +670,7 @@ namespace Unity.Netcode
         private void ReadAndValidateFixedStringCollectionLength(out int length) => ReadAndValidateLength<uint>(out length);
 
         // Using an existing max size as the max trusted INetworkSerializable collection size
-        private const int k_MaxNetworkSerializableCollectionLength = NetworkMessageManager.DefaultNonFragmentedMessageMaxSize;
+        internal const int MaxNetworkSerializableCollectionLength = NetworkMessageManager.DefaultNonFragmentedMessageMaxSize;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void ReadAndValidateNetworkSerializableCollectionLength(out int length)
@@ -681,9 +681,9 @@ namespace Unity.Netcode
             // INetworkSerializable can write zero bytes of data.
             // Below this max, we don't bounds check and trust the length as-is.
             // This limit blocks malicious packets from causing unintentional giant memory allocations, potentially crashing the process.
-            if (length > k_MaxNetworkSerializableCollectionLength && !HasRemainingCapacity(length))
+            if (length > MaxNetworkSerializableCollectionLength && !HasRemainingCapacity(length))
             {
-                throw new OverflowException($"{nameof(INetworkSerializable)} collection length {length} exceeds {k_MaxNetworkSerializableCollectionLength} and the remaining buffer size");
+                throw new OverflowException($"{nameof(INetworkSerializable)} collection length {length} exceeds {MaxNetworkSerializableCollectionLength} and the remaining buffer size");
             }
         }
 

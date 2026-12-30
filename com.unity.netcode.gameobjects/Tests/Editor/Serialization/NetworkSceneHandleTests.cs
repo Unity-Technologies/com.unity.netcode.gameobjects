@@ -52,6 +52,14 @@ namespace Unity.Netcode.GameObjects.EditorTests
             Assert.That(listReader.Position, Is.EqualTo(expectedSize), $"Reader position should not be beyond expected size! Expected: {expectedSize} Actual: {listReader.Position}");
 
             Assert.AreEqual(handles, deserializedHandleList);
+
+            // Writing a sub-range only writes the requested elements.
+            using var rangeWriter = new FastBufferWriter(1024, Allocator.Temp);
+            rangeWriter.WriteNetworkSerializable(handles, count: 1, offset: 1);
+            using var rangeReader = new FastBufferReader(rangeWriter, Allocator.Temp);
+            rangeReader.ReadNetworkSerializable(out NetworkSceneHandle[] rangeHandles);
+            Assert.AreEqual(new[] { handles[1] }, rangeHandles);
+            Assert.AreEqual(rangeWriter.Length, rangeReader.Position, "Reader did not consume exactly what was written");
         }
     }
 }
