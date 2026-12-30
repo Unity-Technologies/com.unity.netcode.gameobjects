@@ -10,6 +10,7 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Added
 
+- `UnityEngine.EntityId` and `UnityEngine.Hash128` now have built-in serialization.
 
 ### Changed
 

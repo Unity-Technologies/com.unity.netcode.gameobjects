@@ -47,6 +47,8 @@ namespace Unity.Netcode.GameObjects.Editor.CodeGen
         public static readonly string UnityPose_FullName = typeof(Pose).FullName;
         public static readonly string UnityRay_FullName = typeof(Ray).FullName;
         public static readonly string UnityRay2D_FullName = typeof(Ray2D).FullName;
+        public static readonly string UnityEntityId_FullName = typeof(EntityId).FullName;
+        public static readonly string UnityHash128_FullName = typeof(Hash128).FullName;
 
         public static uint Hash(this MethodDefinition methodDefinition)
         {
@@ -528,6 +530,16 @@ namespace Unity.Netcode.GameObjects.Editor.CodeGen
             }
 
             if (typeReference.FullName == UnityRay2D_FullName)
+            {
+                return true;
+            }
+
+            if (typeReference.FullName == UnityEntityId_FullName)
+            {
+                return true;
+            }
+
+            if (typeReference.FullName == UnityHash128_FullName)
             {
                 return true;
             }

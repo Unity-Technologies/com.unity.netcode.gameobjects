@@ -857,6 +857,18 @@ namespace Unity.Netcode.RuntimeTests
 #if UNITY_NETCODE_NATIVE_COLLECTION_SUPPORT
         public NetworkVariable<NativeList<Ray2D>> Ray2DListVar;
 #endif
+        public NetworkVariable<EntityId> EntityIdVar;
+        public NetworkVariable<NativeArray<EntityId>> EntityIdArrayVar;
+        public NetworkVariable<List<EntityId>> EntityIdManagedListVar;
+#if UNITY_NETCODE_NATIVE_COLLECTION_SUPPORT
+        public NetworkVariable<NativeList<EntityId>> EntityIdListVar;
+#endif
+        public NetworkVariable<Hash128> Hash128Var;
+        public NetworkVariable<NativeArray<Hash128>> Hash128ArrayVar;
+        public NetworkVariable<List<Hash128>> Hash128ManagedListVar;
+#if UNITY_NETCODE_NATIVE_COLLECTION_SUPPORT
+        public NetworkVariable<NativeList<Hash128>> Hash128ListVar;
+#endif
         public NetworkVariable<NetworkVariableTestStruct> TestStructVar;
         public NetworkVariable<NativeArray<NetworkVariableTestStruct>> TestStructArrayVar;
         public NetworkVariable<List<NetworkVariableTestClass>> TestStructManagedListVar;

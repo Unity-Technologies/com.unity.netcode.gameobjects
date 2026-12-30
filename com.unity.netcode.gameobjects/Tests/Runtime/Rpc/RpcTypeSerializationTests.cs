@@ -737,6 +737,58 @@ namespace Unity.Netcode.RuntimeTests
 #endif
 
             [ClientRpc]
+            public void EntityIdClientRpc(EntityId value)
+            {
+                OnReceived(value);
+            }
+
+            [ClientRpc]
+            public void EntityIdArrayClientRpc(EntityId[] value)
+            {
+                OnReceived(value);
+            }
+
+            [ClientRpc]
+            public void EntityIdNativeArrayClientRpc(NativeArray<EntityId> value)
+            {
+                OnReceived(value);
+            }
+
+#if UNITY_NETCODE_NATIVE_COLLECTION_SUPPORT
+            [ClientRpc]
+            public void EntityIdNativeListClientRpc(NativeList<EntityId> value)
+            {
+                OnReceived(value);
+            }
+#endif
+
+            [ClientRpc]
+            public void Hash128ClientRpc(Hash128 value)
+            {
+                OnReceived(value);
+            }
+
+            [ClientRpc]
+            public void Hash128ArrayClientRpc(Hash128[] value)
+            {
+                OnReceived(value);
+            }
+
+            [ClientRpc]
+            public void Hash128NativeArrayClientRpc(NativeArray<Hash128> value)
+            {
+                OnReceived(value);
+            }
+
+#if UNITY_NETCODE_NATIVE_COLLECTION_SUPPORT
+            [ClientRpc]
+            public void Hash128NativeListClientRpc(NativeList<Hash128> value)
+            {
+                OnReceived(value);
+            }
+#endif
+
+            [ClientRpc]
             public void ColorClientRpc(Color value)
             {
                 OnReceived(value);
@@ -1140,7 +1192,7 @@ namespace Unity.Netcode.RuntimeTests
                 typeof(ByteEnum), typeof(SByteEnum), typeof(ShortEnum), typeof(UShortEnum), typeof(IntEnum),
                 typeof(UIntEnum), typeof(LongEnum), typeof(ULongEnum), typeof(Vector2), typeof(Vector3),
                 typeof(Vector2Int), typeof(Vector3Int), typeof(Vector4), typeof(Quaternion), typeof(Pose), typeof(Color),
-                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
+                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(EntityId), typeof(Hash128), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
             Type testType)
         {
             if (testType == typeof(byte))
@@ -1289,6 +1341,18 @@ namespace Unity.Netcode.RuntimeTests
                     new Ray2D(new Vector2(0, 1), new Vector2(2, 3)),
                     new Ray2D(new Vector2(4, 5), new Vector2(6, 7)));
             }
+            else if (testType == typeof(EntityId))
+            {
+                yield return TestValueType(
+                    EntityId.FromULong(5),
+                    EntityId.FromULong(ulong.MaxValue - 5));
+            }
+            else if (testType == typeof(Hash128))
+            {
+                yield return TestValueType(
+                    new Hash128(5, 10),
+                    new Hash128(ulong.MaxValue - 5, 0x0123456789ABCDEF));
+            }
             else if (testType == typeof(NetworkVariableTestStruct))
             {
                 yield return TestValueType(NetworkVariableTestStruct.GetTestStruct(), NetworkVariableTestStruct.GetTestStruct());
@@ -1307,7 +1371,7 @@ namespace Unity.Netcode.RuntimeTests
                 typeof(ByteEnum), typeof(SByteEnum), typeof(ShortEnum), typeof(UShortEnum), typeof(IntEnum),
                 typeof(UIntEnum), typeof(LongEnum), typeof(ULongEnum), typeof(Vector2), typeof(Vector3),
                 typeof(Vector2Int), typeof(Vector3Int), typeof(Vector4), typeof(Quaternion), typeof(Pose), typeof(Color),
-                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
+                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(EntityId), typeof(Hash128), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
             Type testType)
         {
             if (testType == typeof(byte))
@@ -1514,6 +1578,18 @@ namespace Unity.Netcode.RuntimeTests
                         new Ray2D(new Vector2(24, 25), new Vector2(27, 28)),
                     });
             }
+            else if (testType == typeof(EntityId))
+            {
+                yield return TestValueTypeArray(
+                    new EntityId[] { EntityId.FromULong(5), EntityId.FromULong(10) },
+                    new EntityId[] { EntityId.FromULong(15), EntityId.FromULong(ulong.MaxValue - 5), EntityId.FromULong(0x0123456789ABCDEF) });
+            }
+            else if (testType == typeof(Hash128))
+            {
+                yield return TestValueTypeArray(
+                    new Hash128[] { new Hash128(5, 10), new Hash128(15, 20) },
+                    new Hash128[] { new Hash128(25, 30), new Hash128(ulong.MaxValue - 5, 0x0123456789ABCDEF), new Hash128(35, 40) });
+            }
             else if (testType == typeof(NetworkVariableTestStruct))
             {
                 yield return TestValueTypeArray(
@@ -1554,7 +1630,7 @@ namespace Unity.Netcode.RuntimeTests
                 typeof(ByteEnum), typeof(SByteEnum), typeof(ShortEnum), typeof(UShortEnum), typeof(IntEnum),
                 typeof(UIntEnum), typeof(LongEnum), typeof(ULongEnum), typeof(Vector2), typeof(Vector3),
                 typeof(Vector2Int), typeof(Vector3Int), typeof(Vector4), typeof(Quaternion), typeof(Pose), typeof(Color),
-                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
+                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(EntityId), typeof(Hash128), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
             Type testType)
         {
             if (testType == typeof(byte))
@@ -1761,6 +1837,18 @@ namespace Unity.Netcode.RuntimeTests
                         new Ray2D(new Vector2(24, 25), new Vector2(27, 28)),
                     }, Allocator.Persistent));
             }
+            else if (testType == typeof(EntityId))
+            {
+                yield return TestValueTypeNativeArray(
+                    new NativeArray<EntityId>(new EntityId[] { EntityId.FromULong(5), EntityId.FromULong(10) }, Allocator.Persistent),
+                    new NativeArray<EntityId>(new EntityId[] { EntityId.FromULong(15), EntityId.FromULong(ulong.MaxValue - 5), EntityId.FromULong(0x0123456789ABCDEF) }, Allocator.Persistent));
+            }
+            else if (testType == typeof(Hash128))
+            {
+                yield return TestValueTypeNativeArray(
+                    new NativeArray<Hash128>(new Hash128[] { new Hash128(5, 10), new Hash128(15, 20) }, Allocator.Persistent),
+                    new NativeArray<Hash128>(new Hash128[] { new Hash128(25, 30), new Hash128(ulong.MaxValue - 5, 0x0123456789ABCDEF), new Hash128(35, 40) }, Allocator.Persistent));
+            }
             else if (testType == typeof(NetworkVariableTestStruct))
             {
                 yield return TestValueTypeNativeArray(
@@ -1802,7 +1890,7 @@ namespace Unity.Netcode.RuntimeTests
                 typeof(ByteEnum), typeof(SByteEnum), typeof(ShortEnum), typeof(UShortEnum), typeof(IntEnum),
                 typeof(UIntEnum), typeof(LongEnum), typeof(ULongEnum), typeof(Vector2), typeof(Vector3),
                 typeof(Vector2Int), typeof(Vector3Int), typeof(Vector4), typeof(Quaternion), typeof(Pose), typeof(Color),
-                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
+                typeof(Color32), typeof(Ray), typeof(Ray2D), typeof(EntityId), typeof(Hash128), typeof(NetworkVariableTestStruct), typeof(FixedString32Bytes))]
             Type testType)
         {
             if (testType == typeof(byte))
@@ -2008,6 +2096,18 @@ namespace Unity.Netcode.RuntimeTests
                         new Ray2D(new Vector2(18, 19), new Vector2(21, 22)),
                         new Ray2D(new Vector2(24, 25), new Vector2(27, 28)),
                     });
+            }
+            else if (testType == typeof(EntityId))
+            {
+                yield return TestValueTypeNativeList(
+                    new NativeList<EntityId>(Allocator.Persistent) { EntityId.FromULong(5), EntityId.FromULong(10) },
+                    new NativeList<EntityId>(Allocator.Persistent) { EntityId.FromULong(15), EntityId.FromULong(ulong.MaxValue - 5), EntityId.FromULong(0x0123456789ABCDEF) });
+            }
+            else if (testType == typeof(Hash128))
+            {
+                yield return TestValueTypeNativeList(
+                    new NativeList<Hash128>(Allocator.Persistent) { new Hash128(5, 10), new Hash128(15, 20) },
+                    new NativeList<Hash128>(Allocator.Persistent) { new Hash128(25, 30), new Hash128(ulong.MaxValue - 5, 0x0123456789ABCDEF), new Hash128(35, 40) });
             }
             else if (testType == typeof(NetworkVariableTestStruct))
             {
