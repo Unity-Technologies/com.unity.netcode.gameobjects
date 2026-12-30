@@ -24,12 +24,12 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Fixed
 
-- Fixed crashes and excessive memory allocations in `FastBufferReader` when reading strings, arrays and `FixedString` values with invalid length prefixes.
 - Issue where a non-authority `NetworkTransform` using both `UseHalfFloatPrecision` and `UseUnreliableDeltas` could be drawn about 2 meters off until the next frame synchronization when a base position update arrived after the position deltas that followed it. (#4252)
 - Issue where a time sync that arrived late could step a client's network time back, so the `NetworkTransform`s it owns sent no state updates until its time caught up again. A late time sync now slows the client's time down instead, and a `NetworkTransform` keeps sending with increasing ticks if the time does step back. (#4262)
 
 ### Security
 
+- Added bounds checking to lengths in received packets before trusting the values. Fixes issues where a malicious packet could potentially cause memory corruption or out-of-bounds memory reads. (#4288)
 
 ### Obsolete
 
