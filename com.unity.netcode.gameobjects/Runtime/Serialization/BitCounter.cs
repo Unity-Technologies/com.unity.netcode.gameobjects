@@ -7,6 +7,11 @@ namespace Unity.Netcode
     /// </summary>
     public static class BitCounter
     {
+        /// <summary>
+        /// Temporary public API used to verify that API validation fails.
+        /// </summary>
+        public const int ApiValidationProbe = 1;
+
         // Since we don't have access to BitOperations.LeadingZeroCount() (which would have been the fastest)
         // we use the De Bruijn sequence to do this calculation
         // See https://en.wikipedia.org/wiki/De_Bruijn_sequence and https://www.chessprogramming.org/De_Bruijn_Sequence
