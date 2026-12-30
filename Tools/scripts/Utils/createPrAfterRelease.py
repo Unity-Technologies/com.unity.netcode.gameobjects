@@ -16,7 +16,7 @@ PARENT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '../'))
 sys.path.insert(0, PARENT_DIR)
 
 from ReleaseAutomation.release_config import ReleaseConfig
-from Utils.general_utils import get_package_version_from_manifest, update_changelog, update_package_version_by_patch, update_validation_exceptions
+from Utils.general_utils import get_package_version_from_manifest, update_changelog, update_package_version_by_patch
 from Utils.git_utils import get_local_repo
 
 def createPrAfterRelease(config: ReleaseConfig):
@@ -26,7 +26,6 @@ def createPrAfterRelease(config: ReleaseConfig):
         1) Clean and update the changelog for the current package version.
         2) Add new Unreleased section template at the top.
         3) Update the package version in the package.json file by incrementing the patch version to signify the current state of the package.
-        4) Update package version in the validation exceptions to match the new package version.
 
     This assumes that at the same time you already branched off for the release. Otherwise it may be confusing
     """
@@ -57,12 +56,10 @@ def createPrAfterRelease(config: ReleaseConfig):
         # Update the changelog file with adding new [Unreleased] section
         update_changelog(config.changelog_path, config.package_version, add_unreleased_template=True)
         # Update the package version by patch to represent the "current package state" after release
-        updated_package_version = update_package_version_by_patch(config.manifest_path)
-        update_validation_exceptions(config.validation_exceptions_path, updated_package_version)
+        update_package_version_by_patch(config.manifest_path)
 
         repo.git.add(config.changelog_path)
         repo.git.add(config.manifest_path)
-        repo.git.add(config.validation_exceptions_path)
 
         repo.index.commit(config.pr_commit_message, author=author, committer=committer, skip_hooks=True)
         repo.git.push("origin", config.pr_branch_name)

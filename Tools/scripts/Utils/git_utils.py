@@ -58,11 +58,10 @@ def create_release_branch(config: ReleaseConfig):
 
         if config.command_to_run_on_release_branch:
             print(f"\nExecuting command on branch '{config.release_branch_name}': {config.command_to_run_on_release_branch.__name__}")
-            config.command_to_run_on_release_branch(config.manifest_path, config.changelog_path, config.validation_exceptions_path, config.package_version)
+            config.command_to_run_on_release_branch(config.manifest_path, config.changelog_path, config.package_version)
 
         repo.git.add(config.changelog_path)
         repo.git.add(config.manifest_path)
-        repo.git.add(config.validation_exceptions_path)
 
         author = Actor(config.commiter_name, config.commiter_email)
         committer = Actor(config.commiter_name, config.commiter_email)

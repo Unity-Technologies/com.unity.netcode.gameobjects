@@ -77,42 +77,6 @@ def update_package_version_by_patch(package_manifest_path):
     return new_package_version
         
         
-def update_validation_exceptions(validation_file, package_version):
-    """
-    Updates the ValidationExceptions.json file with the new package version.
-    """
-
-    # If files do not exist, exit
-    if not os.path.exists(validation_file):
-        return
-
-    # Update the PackageVersion in the exceptions
-    with open(validation_file, 'rb') as f:
-        json_text = f.read()
-        data = json.loads(json_text)
-        updated = False
-        for exceptionElements in ["WarningExceptions", "ErrorExceptions"]:
-            exceptions = data.get(exceptionElements)
-
-            if exceptions is None:
-                continue
-
-            for exception in exceptions:
-                if 'PackageVersion' in exception:
-                    exception['PackageVersion'] = package_version
-                    updated = True
-
-    # If no exceptions were updated, we do not need to write the file
-    if not updated:
-        warnings.warn(f"No validation exceptions were updated in {validation_file}.")
-        return
-
-    with open(validation_file, 'w', encoding='UTF-8', newline='\n') as json_file:
-        json.dump(data, json_file, ensure_ascii=False, indent=2)
-        json_file.write("\n")  # Add newline cause Py JSON does not
-
-
-
 def update_changelog(changelog_path, new_version, add_unreleased_template=False):
     """
     Cleans the [Unreleased] section of the changelog by removing empty subsections,
