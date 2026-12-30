@@ -2,4 +2,4 @@ system: jira
 server: unitycorp.atlassian.net
 issuetype: Bug
 project: UUM
-package: Unity Netcode
+package: Multiplayer Netcode for GameObjects

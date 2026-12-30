@@ -16,6 +16,7 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 ### Deprecated
 
+- `NetworkList<T>.AsNativeArray()` is deprecated. It now returns a copy of the list in native memory that stays allocated until the `NetworkObject` despawns. Use `NetworkVariable<NativeList<T>>` and `Value.AsReadOnly()` instead.
 
 ### Removed
 
@@ -24,6 +25,7 @@ Additional documentation and release notes are available at [Multiplayer Documen
 
 - Issue where a non-authority `NetworkTransform` using both `UseHalfFloatPrecision` and `UseUnreliableDeltas` could be drawn about 2 meters off until the next frame synchronization when a base position update arrived after the position deltas that followed it. (#4252)
 - Issue where a time sync that arrived late could step a client's network time back, so the `NetworkTransform`s it owns sent no state updates until its time caught up again. A late time sync now slows the client's time down instead, and a `NetworkTransform` keeps sending with increasing ticks if the time does step back. (#4262)
+- Fixed false-positive native memory leak reports on CoreCLR when exiting Play mode, caused by native memory allocated by the `NetworkList<T>` instances that Unity creates on asset load.
 
 ### Security
 
