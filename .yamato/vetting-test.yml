@@ -9,7 +9,7 @@
 # Note that we are packing the package only (no project context) so if package have any soft dependencies then project should be used to test it (to enable those APIs)
 {% for editor in validation_editors.minimal -%}
 vetting_test:
-  name: NGO - Vetting Test (Win, {{editor}} LTS)
+  name: NGO - API Validation (Win, {{editor}} LTS)
   agent: { type: Unity::VM, flavor: b1.medium, image: package-ci/win11:v4 }
   commands:
     - npm install -g "upm-ci-utils@stable" --registry https://artifactory.prd.it.unity3d.com/artifactory/api/npm/upm-npm
