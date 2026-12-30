@@ -310,8 +310,6 @@ namespace Unity.Netcode.RuntimeTests
             var useServer = useHost == HostOrServer.Server;
             Assert.True(NetcodeIntegrationTestHelpers.Start(!useServer, m_ServerNetworkManager, m_ClientNetworkManagers), "Failed to start server and client instances");
 
-            RegisterSceneManagerHandler();
-
             // Wait for connection on client and server side
             var success = WaitForClientsConnectedOrTimeOutWithTimeTravel();
             Assert.True(success, $"Timed-out waiting for all clients to connect!");
