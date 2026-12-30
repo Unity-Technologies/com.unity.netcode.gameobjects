@@ -1154,6 +1154,11 @@ namespace Unity.Netcode.TestHelpers.Runtime
         /// <returns>An <see cref="IEnumerator"/> to be used in a coroutine for asynchronous execution.</returns>
         protected IEnumerator StartClient(NetworkManager networkManager)
         {
+            return StartClient(networkManager, ShouldWaitForNewClientToConnect(networkManager));
+        }
+
+        internal IEnumerator StartClient(NetworkManager networkManager, bool waitForClientToConnect)
+        {
             NetcodeIntegrationTestHelpers.StartOneClient(networkManager);
 
             if (LogAllMessages)
@@ -1165,31 +1170,31 @@ namespace Unity.Netcode.TestHelpers.Runtime
 
             OnNewClientStarted(networkManager);
 
-            if (ShouldWaitForNewClientToConnect(networkManager))
+            if (!waitForClientToConnect)
             {
-                // Wait for the new client to connect
-                yield return WaitForClientsConnectedOrTimeOut();
-                if (s_GlobalTimeoutHelper.TimedOut)
-                {
-                    AddRemoveNetworkManager(networkManager, false);
-                    Object.DestroyImmediate(networkManager.gameObject);
-                    AssertOnTimeout($"{nameof(CreateAndStartNewClient)} timed out waiting for the new client to be connected!\n {m_InternalErrorLog}");
-                    yield break;
-                }
-                else
-                {
-                    OnNewClientStartedAndConnected(networkManager);
-                }
-
-                ClientNetworkManagerPostStart(networkManager);
-                if (networkManager.DistributedAuthorityMode)
-                {
-                    yield return WaitForConditionOrTimeOut(() => AllPlayerObjectClonesSpawned(networkManager));
-                    AssertOnTimeout($"{nameof(CreateAndStartNewClient)} timed out waiting for all sessions to spawn Client-{networkManager.LocalClientId}'s player object!");
-                }
-
-                VerboseDebug($"[{networkManager.name}] Created and connected!");
+                yield break;
             }
+
+            // Wait for the new client to connect
+            yield return WaitForClientsConnectedOrTimeOut();
+            if (s_GlobalTimeoutHelper.TimedOut)
+            {
+                AddRemoveNetworkManager(networkManager, false);
+                Object.DestroyImmediate(networkManager.gameObject);
+                AssertOnTimeout($"{nameof(CreateAndStartNewClient)} timed out waiting for the new client to be connected!\n {m_InternalErrorLog}");
+                yield break;
+            }
+
+            OnNewClientStartedAndConnected(networkManager);
+
+            ClientNetworkManagerPostStart(networkManager);
+            if (networkManager.DistributedAuthorityMode)
+            {
+                yield return WaitForConditionOrTimeOut(() => AllPlayerObjectClonesSpawned(networkManager));
+                AssertOnTimeout($"{nameof(CreateAndStartNewClient)} timed out waiting for all sessions to spawn Client-{networkManager.LocalClientId}'s player object!");
+            }
+
+            VerboseDebug($"[{networkManager.name}] Created and connected!");
         }
 
         private bool AllPlayerObjectClonesSpawned(NetworkManager joinedClient)
@@ -1545,8 +1550,6 @@ namespace Unity.Netcode.TestHelpers.Runtime
                     EnableMessageLogging();
                 }
 
-                RegisterSceneManagerHandler();
-
                 // Notification that the server and clients have been started
                 yield return OnStartedServerAndClients();
 
@@ -1634,8 +1637,6 @@ namespace Unity.Netcode.TestHelpers.Runtime
                     EnableMessageLogging();
                 }
 
-                RegisterSceneManagerHandler();
-
                 // Notification that the server and clients have been started
                 OnTimeTravelStartedServerAndClients();
 
@@ -1688,67 +1689,6 @@ namespace Unity.Netcode.TestHelpers.Runtime
         }
 
         /// <summary>
-        /// Override this method to control when clients
-        /// can fake-load a scene.
-        /// </summary>
-        /// <returns><see cref="true"/> or <see cref="false"/></returns>
-        protected virtual bool CanClientsLoad()
-        {
-            return true;
-        }
-
-        /// <summary>
-        /// Override this method to control when clients
-        /// can fake-unload a scene.
-        /// </summary>
-        /// <returns><see cref="true"/> or <see cref="false"/></returns>
-        protected virtual bool CanClientsUnload()
-        {
-            return true;
-        }
-
-        /// <summary>
-        /// De-Registers from the CanClientsLoad and CanClientsUnload events of the
-        /// ClientSceneHandler (default is IntegrationTestSceneHandler).
-        /// </summary>
-        protected void DeRegisterSceneManagerHandler()
-        {
-            IntegrationTestSceneHandler.CanClientsLoad -= ClientSceneHandler_CanClientsLoad;
-            IntegrationTestSceneHandler.CanClientsUnload -= ClientSceneHandler_CanClientsUnload;
-        }
-
-        /// <summary>
-        /// Registers the CanClientsLoad and CanClientsUnload events of the
-        /// ClientSceneHandler.
-        /// The default is: <see cref="IntegrationTestSceneHandler"/>.
-        /// </summary>
-        protected void RegisterSceneManagerHandler()
-        {
-            IntegrationTestSceneHandler.CanClientsLoad += ClientSceneHandler_CanClientsLoad;
-            IntegrationTestSceneHandler.CanClientsUnload += ClientSceneHandler_CanClientsUnload;
-        }
-
-        private bool ClientSceneHandler_CanClientsUnload()
-        {
-            return CanClientsUnload();
-        }
-
-        private bool ClientSceneHandler_CanClientsLoad()
-        {
-            return CanClientsLoad();
-        }
-
-        /// <summary>
-        /// Detemines if a scene can be cleaned and unloaded during the tear down phase (<see cref="UnloadRemainingScenes"/>).
-        /// </summary>
-        /// <param name="scene">The <see cref="Scene"/>.</param>
-        /// <returns><see cref="true"/> or <see cref="false"/></returns>
-        protected bool OnCanSceneCleanUpUnload(Scene scene)
-        {
-            return true;
-        }
-
-        /// <summary>
         /// This shuts down all NetworkManager instances registered via the
         /// <see cref="NetcodeIntegrationTestHelpers"/> class and cleans up
         /// the test runner scene of any left over NetworkObjects.
@@ -1760,8 +1700,6 @@ namespace Unity.Netcode.TestHelpers.Runtime
             // Shutdown and clean up both of our NetworkManager instances
             try
             {
-                DeRegisterSceneManagerHandler();
-
                 NetcodeIntegrationTestHelpers.Destroy();
 
                 m_PlayerNetworkObjects.Clear();
@@ -1803,8 +1741,6 @@ namespace Unity.Netcode.TestHelpers.Runtime
             // Shutdown and clean up both of our NetworkManager instances
             try
             {
-                DeRegisterSceneManagerHandler();
-
                 foreach (var networkManager in m_NetworkManagers)
                 {
                     networkManager?.Shutdown();
@@ -2408,6 +2344,39 @@ namespace Unity.Netcode.TestHelpers.Runtime
         }
 
         /// <summary>
+        /// Waits until all given NetworkObjects are spawned on all clients or a timeout occurs.
+        /// </summary>
+        /// <param name="sceneName">The scene name to check if it's loaded.</param>
+        /// <param name="timeOutHelper">An optional <see cref="TimeoutHelper"/> to control the timeout period. If null, the default timeout is used.</param>
+        /// <returns>An <see cref="IEnumerator"/> for use in Unity coroutines.</returns>
+        protected IEnumerator WaitForSceneLoadedOrTimeout(string sceneName, TimeoutHelper timeOutHelper = null)
+        {
+            bool ValidateSceneIsLoaded(StringBuilder errorBuilder)
+            {
+                foreach (var manager in m_NetworkManagers)
+                {
+                    // default will have isLoaded as false so we can get the scene or default and test on isLoaded
+                    var loadedScene = manager.SceneManager.ScenesLoaded.Values.FirstOrDefault(scene => scene.name == sceneName);
+                    if (!loadedScene.isLoaded)
+                    {
+                        errorBuilder.AppendLine($"[ValidateIsLoaded] Scene {loadedScene.name} exists but is not loaded!");
+                        return false;
+                    }
+
+                    if (manager.SceneManager.SceneEventProgressTracking.Count > 0)
+                    {
+                        errorBuilder.AppendLine($"[ValidateIsLoaded] NetworkManager {manager.name} still has progress tracking events.");
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+
+            yield return WaitForConditionOrTimeOut(ValidateSceneIsLoaded, timeOutHelper);
+        }
+
+        /// <summary>
         /// Validates that all remote clients (i.e. non-server) detect they are connected
         /// to the server and that the server reflects the appropriate number of clients
         /// have connected or it will time out.
@@ -2981,7 +2950,7 @@ namespace Unity.Netcode.TestHelpers.Runtime
                     sceneStillLoading = true;
                     continue;
                 }
-                if (!scene.IsValid() || !OnCanSceneCleanUpUnload(scene))
+                if (!scene.IsValid())
                 {
                     continue;
                 }
