@@ -54,9 +54,9 @@ namespace Unity.Netcode.Transports.UTP
 
                 m_Offset = 0;
 
-                while (m_Data.Length - m_Length < reader.Length)
+                if (m_Data.Length - m_Length < reader.Length)
                 {
-                    Array.Resize(ref m_Data, m_Data.Length * 2);
+                    Array.Resize(ref m_Data, Math.Max(m_Data.Length * 2, m_Length + reader.Length));
                 }
             }
 
