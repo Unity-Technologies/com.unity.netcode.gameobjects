@@ -1,19 +1,22 @@
 {% metadata_file .yamato/project.metafile %} # All configuration that is used to create different configurations (used in for loops) is taken from this file.
 ---
 # DESCRIPTION--------------------------------------------------------------------------
-# This configuration defines vetting tests for the NGO package which allows to validate if the package is in releasable state. This is important in particular because of API validation that allows to detect if we are introducing any new APIs that will force us to bump package version to new minor
+# This configuration runs the upm-ci vetting tests for the NGO package but gates only on API validation, which detects new APIs that force us to bump the package version to a new minor
+# Other vetting checks are covered by upm-pvp (package-pack.yml), so their failures don't fail this job
+# TODO: Replace upm-ci in this job with upm-pvp as soon as upm-pvp supports API validation
 # If this test fails with new API error we should either make those API internal OR bump package version to new minor (note that the package version reflects the current package state)
 
 # Note that we are packing the package only (no project context) so if package have any soft dependencies then project should be used to test it (to enable those APIs)
 {% for editor in validation_editors.minimal -%}
 vetting_test:
-  name: NGO - Vetting Test (Win, {{editor}} LTS)
+  name: NGO - API Validation (Win, {{editor}} LTS)
   agent: { type: Unity::VM, flavor: b1.medium, image: package-ci/win11:v4 }
   commands:
     - npm install -g "upm-ci-utils@stable" --registry https://artifactory.prd.it.unity3d.com/artifactory/api/npm/upm-npm
     - unity-downloader-cli --fast --wait --unity-version {{ editor }} --components editor --arch x64
     - upm-ci package pack --package-path com.unity.netcode.gameobjects
-    - upm-ci package test -u .Editor --package-path com.unity.netcode.gameobjects --type vetting-tests
+    - upm-ci package test -u .Editor --package-path com.unity.netcode.gameobjects --type vetting-tests || exit 0
+    - python Tools/scripts/check_api_validation.py --package com.unity.netcode.gameobjects
   artifacts:
     logs:
       paths:

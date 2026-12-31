@@ -13,7 +13,7 @@ import sys
 import subprocess
 import platform
 
-from Utils.general_utils import get_package_version_from_manifest, update_changelog, update_validation_exceptions # nopep8
+from Utils.general_utils import get_package_version_from_manifest, update_changelog # nopep8
 
 def regenerate_wrench():
     """
@@ -48,7 +48,7 @@ def regenerate_wrench():
         raise Exception(f"An unexpected error occurred while running the regeneration script: {e}")
         
 
-def make_package_release_ready(manifest_path, changelog_path, validation_exceptions_path, package_version):
+def make_package_release_ready(manifest_path, changelog_path, package_version):
 
     if not os.path.exists(manifest_path):
         print(f" Path does not exist: {manifest_path}")
@@ -57,19 +57,12 @@ def make_package_release_ready(manifest_path, changelog_path, validation_excepti
     if not os.path.exists(changelog_path):
         print(f" Path does not exist: {changelog_path}")
         sys.exit(1)
-        
-    if not os.path.exists(validation_exceptions_path):
-        print(f" Path does not exist: {validation_exceptions_path}")
-        sys.exit(1)
 
     if package_version is None:
         print(f"Package version not found at {manifest_path}")
         sys.exit(1)
 
     try: 
-        # Update the ValidationExceptions.json file
-        # with the new package version OR remove it if not a release branch
-        update_validation_exceptions(validation_exceptions_path, package_version)
         # Clean the CHANGELOG and add latest entry
         # package version is already know as explained in
         # https://github.cds.internal.unity3d.com/unity/dots/pull/14318
@@ -88,7 +81,6 @@ def make_package_release_ready(manifest_path, changelog_path, validation_excepti
 if __name__ == '__main__':
     manifest_path = 'com.unity.netcode.gameobjects/package.json'
     changelog_path = 'com.unity.netcode.gameobjects/CHANGELOG.md'
-    validation_exceptions_path = 'com.unity.netcode.gameobjects/ValidationExceptions.json'
     package_version = get_package_version_from_manifest(manifest_path)
 
-    make_package_release_ready(manifest_path, changelog_path, validation_exceptions_path, package_version)
+    make_package_release_ready(manifest_path, changelog_path, package_version)

@@ -17,7 +17,7 @@
   # The results are being generated in upm-ci~/test-results directory (specific of upm-ci)
 
 # QUALITY CONSIDERATIONS---------------------------------------------------------------------
-  # TODO: Currently upm-ci is being used but in the future it will be replaced by upm-pvp
+  # upm-ci is used here because upm-pvp has no equivalent of updated-dependencies-tests. We just need to remember that upm-pvp replaces upm-ci in long term
   # To see where this job is included (in trigger job definitions) look into _triggers.yml file
 
 #--------------------------------------------------------------------------------------

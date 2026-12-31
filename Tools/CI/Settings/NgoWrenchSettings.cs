@@ -24,7 +24,8 @@ public class NgoWrenchSettings : AnnotatedSettingsBase
             new PackageOptions()
             {
                 ReleaseOptions = new ReleaseOptions() { IsReleasing = true },
-                ValidationOptions = validationOptions
+                ValidationOptions = validationOptions,
+                PackJobOptions = new PackJobOptions() { PackWithPvp = true }
             }
         }
     };

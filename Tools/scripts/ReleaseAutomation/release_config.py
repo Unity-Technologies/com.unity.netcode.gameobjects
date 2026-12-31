@@ -50,7 +50,6 @@ class ReleaseConfig:
     def __init__(self):
         self.manifest_path = 'com.unity.netcode.gameobjects/package.json'
         self.changelog_path = 'com.unity.netcode.gameobjects/CHANGELOG.md'
-        self.validation_exceptions_path = 'com.unity.netcode.gameobjects/ValidationExceptions.json'
         self.github_repo = 'Unity-Technologies/com.unity.netcode.gameobjects'
         self.default_repo_branch = 'develop-3.x.x' # Changelog and package version change will be pushed to this branch
         self.yamato_project_id = '1201'
@@ -69,8 +68,7 @@ class ReleaseConfig:
         self.pr_commit_message = f"chore: Updated aspects of Netcode package in anticipation of v{self.package_version} release"
         self.pr_body = f"This PR was created in sync with branching of {self.release_branch_name}. It includes changes that should land on the default Netcode branch ({self.default_repo_branch}) to reflect the new state of the package after the v{self.package_version} release:\n" \
             f"1) Updated CHANGELOG.md by adding new [Unreleased] section template at the top and cleaning the Changelog for the current release.\n" \
-            f"2) Updated package version in package.json by incrementing the patch version to signify the current state of the package.\n" \
-            f"3) Updated package version in ValidationExceptions.json to match the new package version.\n\n" \
+            f"2) Updated package version in package.json by incrementing the patch version to signify the current state of the package.\n\n" \
             f"Please review and merge this PR to keep the default branch up to date with the latest package state after the release. Those changes can land immediately OR after the release was finalized but make sure that the Changelog will be merged correctly as sometimes some discrepancies may be introduced due to new entries being introduced meantime\n"
         self.pr_reviewers = ["michal-chrobot"]
 
@@ -186,9 +184,6 @@ class ReleaseConfig:
 
         if not os.path.exists(self.changelog_path):
             error_messages.append(f" Path does not exist: {self.changelog_path}")
-
-        if not os.path.exists(self.validation_exceptions_path):
-            error_messages.append(f" Path does not exist: {self.validation_exceptions_path}")
 
         if not callable(self.command_to_run_on_release_branch):
             error_messages.append("command_to_run_on_release_branch is not a function! Actual value:", self.command_to_run_on_release_branch)
